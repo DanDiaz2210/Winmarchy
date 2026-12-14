@@ -1,0 +1,23 @@
+# Build outputs & binaries (upload WinmarchySetup.exe via GitHub Releases instead)
+bin/
+obj/
+dist/
+*.exe
+*.dll
+*.pdb
+*.old.exe
+
+# Local screen recordings / evidence / temporary media
+*.mp4
+*.mov
+*.mkv
+*.avi
+
+# Visual Studio / IDE user files
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+Thumbs.db
+desktop.ini

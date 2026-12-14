@@ -1,0 +1,92 @@
+<Window x:Class="OmarchyBar.BluetoothPopup"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:OmarchyBar.Services"
+        WindowStyle="None"
+        Background="{DynamicResource ThemeSurface}"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        Loaded="Window_Loaded"
+        Deactivated="Window_Deactivated"
+        KeyDown="Window_KeyDown">
+    <Border Background="{DynamicResource ThemeSurface}"
+            BorderBrush="{DynamicResource ThemeBorder}"
+            BorderThickness="1"
+            Width="295"
+            Padding="10,9">
+        <StackPanel>
+            <!-- Header -->
+            <DockPanel Margin="2,0,2,8">
+                <TextBlock Text="Bluetooth"
+                           FontFamily="{StaticResource OmarchyFont}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ThemeAccent}"
+                           VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right"
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="4,2"
+                        Click="Refresh_Click"
+                        ToolTip="Actualizar dispositivos Bluetooth">
+                    <TextBlock Text="󰑐" FontSize="12" Foreground="{DynamicResource ThemeMuted}" />
+                </Button>
+            </DockPanel>
+
+            <!-- Radio Status -->
+            <Border Background="{DynamicResource ThemeBg}" Padding="8,6" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="RadioIcon"
+                               Text="󰂯"
+                               FontFamily="{StaticResource OmarchyFont}"
+                               FontSize="14"
+                               Foreground="{DynamicResource ThemeAccent}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+                    <TextBlock x:Name="RadioStatusText"
+                               Text="Bluetooth activo"
+                               FontFamily="{StaticResource OmarchyFont}"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeFg}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Status notice -->
+            <TextBlock x:Name="ActionStatusText"
+                       FontFamily="{StaticResource OmarchyFont}"
+                       FontSize="10"
+                       Foreground="{DynamicResource ThemeYellow}"
+                       Margin="2,0,2,6"
+                       Visibility="Collapsed" />
+
+            <!-- Devices list -->
+            <TextBlock Text="Dispositivos emparejados"
+                       FontFamily="{StaticResource OmarchyFont}"
+                       FontSize="10"
+                       Foreground="{DynamicResource ThemeMuted}"
+                       Margin="2,0,0,4" />
+            <ScrollViewer MaxHeight="220"
+                          VerticalScrollBarVisibility="Auto"
+                          services:SmoothScrollHelper.IsEnabled="True">
+                <StackPanel x:Name="DevicesListPanel" />
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <Border BorderBrush="{DynamicResource ThemeSurfaceHover}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,6,0,0">
+                <Button Style="{StaticResource BarItemButton}" Padding="6,4" Click="OpenBluetoothSettings_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="󰒓 " FontSize="11" Foreground="{DynamicResource ThemeMuted}" />
+                        <TextBlock Text="Emparejar o gestionar Bluetooth" FontSize="11" Foreground="{DynamicResource ThemeMuted}" />
+                    </StackPanel>
+                </Button>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

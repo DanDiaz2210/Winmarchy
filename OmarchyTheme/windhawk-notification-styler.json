@@ -1,0 +1,14 @@
+{
+  "theme": "",
+  "controlStyles[0].target": "Grid#NotificationCenterGrid",
+  "controlStyles[0].styles[0]": "Background=#21252b",
+  "controlStyles[0].styles[1]": "BorderBrush=#181a1f",
+  "controlStyles[0].styles[2]": "CornerRadius=0",
+  "controlStyles[1].target": "Grid#CalendarCenterGrid",
+  "controlStyles[1].styles[0]": "Background=#21252b",
+  "controlStyles[1].styles[1]": "CornerRadius=0",
+  "controlStyles[2].target": "Grid#ToastCenterGrid",
+  "controlStyles[2].styles[0]": "Background=#282c34",
+  "controlStyles[2].styles[1]": "BorderBrush=#61afef",
+  "controlStyles[2].styles[2]": "CornerRadius=0"
+}

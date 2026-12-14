@@ -1,0 +1,239 @@
+<Window x:Class="OmarchyBar.StartMenuPopup"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:OmarchyBar.Services"
+        WindowStyle="None"
+        Background="{DynamicResource ThemeSurface}"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        Loaded="Window_Loaded"
+        Deactivated="Window_Deactivated"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Border Background="{DynamicResource ThemeSurface}"
+            BorderBrush="{DynamicResource ThemeBorder}"
+            BorderThickness="1"
+            Width="330">
+        <StackPanel>
+            <!-- Search bar (Walker / Omarchy Launcher style) -->
+            <Border Background="{DynamicResource ThemeBg}"
+                    BorderBrush="{DynamicResource ThemeBorder}"
+                    BorderThickness="0,0,0,1"
+                    Padding="10,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="󰍉"
+                               FontFamily="{StaticResource OmarchyFont}"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeAccent}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+
+                    <Grid Grid.Column="1">
+                        <TextBox x:Name="SearchBox"
+                                 Background="Transparent"
+                                 Foreground="{DynamicResource ThemeFg}"
+                                 CaretBrush="{DynamicResource ThemeAccent}"
+                                 BorderThickness="0"
+                                 FontFamily="{StaticResource OmarchyFont}"
+                                 FontSize="12"
+                                 VerticalContentAlignment="Center"
+                                 TextChanged="SearchBox_TextChanged" />
+                        <TextBlock x:Name="SearchPlaceholder"
+                                   Text="Buscar aplicaciones..."
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeMuted}"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False"
+                                   Margin="2,0,0,0" />
+                    </Grid>
+
+                    <Button x:Name="RefreshButton"
+                            Grid.Column="2"
+                            Style="{StaticResource BarItemButton}"
+                            Padding="4,2"
+                            Click="RefreshApps_Click"
+                            ToolTip="Recargar lista de aplicaciones">
+                        <TextBlock Text="󰑐" FontSize="12" Foreground="{DynamicResource ThemeMuted}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Quick Actions Strip -->
+            <Border BorderBrush="{DynamicResource ThemeSurfaceHover}"
+                    BorderThickness="0,0,0,1"
+                    Padding="6,5">
+                <UniformGrid Columns="4">
+                    <Button Style="{StaticResource BarItemButton}" Padding="4,5" Click="QuickFiles_Click" ToolTip="Explorador de archivos">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="󰉋 " FontSize="12" Foreground="{DynamicResource ThemeYellow}" />
+                            <TextBlock Text="Archivos" FontSize="11" Foreground="{DynamicResource ThemeFg}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource BarItemButton}" Padding="4,5" Click="QuickTerminal_Click" ToolTip="Windows Terminal / PowerShell">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="󰆍 " FontSize="12" Foreground="{DynamicResource ThemeGreen}" />
+                            <TextBlock Text="Terminal" FontSize="11" Foreground="{DynamicResource ThemeFg}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource BarItemButton}" Padding="4,5" Click="QuickSettings_Click" ToolTip="Configuración de Windows">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="󰒓 " FontSize="12" Foreground="{DynamicResource ThemeAccent}" />
+                            <TextBlock Text="Ajustes" FontSize="11" Foreground="{DynamicResource ThemeFg}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource BarItemButton}" Padding="4,5" Click="QuickTaskMgr_Click" ToolTip="Administrador de tareas">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="󰍛 " FontSize="12" Foreground="{DynamicResource ThemeFg}" />
+                            <TextBlock Text="Tareas" FontSize="11" Foreground="{DynamicResource ThemeFg}" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </Border>
+
+            <!-- Apps List (clean VSync pixel scrolling without BitmapCache hover invalidation) -->
+            <ListBox x:Name="AppsListBox"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Height="310"
+                     Padding="4"
+                     ScrollViewer.CanContentScroll="False"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     services:SmoothScrollHelper.IsEnabled="True"
+                     MouseLeftButtonUp="AppsListBox_MouseLeftButtonUp">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Height" Value="30" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Foreground" Value="{DynamicResource ThemeFg}" />
+                        <Setter Property="Padding" Value="8,0" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            Padding="{TemplateBinding Padding}"
+                                            SnapsToDevicePixels="True">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeSurfaceHover}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeSurfaceHover}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ThemeAccent}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Image Grid.Column="0"
+                                   Source="{Binding Icon}"
+                                   Width="16"
+                                   Height="16"
+                                   RenderOptions.BitmapScalingMode="Linear"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Left" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Name}"
+                                       FontFamily="{StaticResource OmarchyFont}"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding Category}"
+                                       FontFamily="{StaticResource OmarchyFont}"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource ThemeMuted}"
+                                       Margin="8,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Power & User Footer -->
+            <Border Background="{DynamicResource ThemeBg}"
+                    BorderBrush="{DynamicResource ThemeBorder}"
+                    BorderThickness="0,1,0,0"
+                    Padding="10,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="󰀄 "
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeAccent}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="UserNameText"
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource ThemeMuted}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button x:Name="PowerConfirmHint"
+                                Style="{StaticResource BarItemButton}"
+                                Padding="6,3"
+                                Visibility="Collapsed"
+                                Click="CancelPowerConfirm_Click"
+                                ToolTip="Clic para cancelar">
+                            <TextBlock x:Name="PowerConfirmText"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource ThemeRed}" />
+                        </Button>
+                        <Button Style="{StaticResource BarItemButton}" Padding="6,3" Click="PowerLock_Click" ToolTip="Bloquear sesión">
+                            <TextBlock Text="󰌾" FontSize="12" Foreground="{DynamicResource ThemeFg}" />
+                        </Button>
+                        <Button Style="{StaticResource BarItemButton}" Padding="6,3" Click="PowerSleep_Click" ToolTip="Suspender equipo">
+                            <TextBlock Text="󰤄" FontSize="12" Foreground="{DynamicResource ThemeFg}" />
+                        </Button>
+                        <Button Style="{StaticResource BarItemButton}" Padding="6,3" Click="PowerRestart_Click" ToolTip="Reiniciar equipo">
+                            <TextBlock Text="󰜉" FontSize="12" Foreground="{DynamicResource ThemeYellow}" />
+                        </Button>
+                        <Button Style="{StaticResource BarItemButton}" Padding="6,3" Click="PowerShutdown_Click" ToolTip="Apagar equipo">
+                            <TextBlock Text="󰐥" FontSize="12" Foreground="{DynamicResource ThemeRed}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

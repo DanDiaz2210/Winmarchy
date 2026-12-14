@@ -1,0 +1,18 @@
+{
+  "workbench.colorCustomizations": {
+    "titleBar.activeBackground": "#21252b",
+    "titleBar.inactiveBackground": "#21252b",
+    "titleBar.activeForeground": "#abb2bf",
+    "activityBar.background": "#21252b",
+    "sideBar.background": "#21252b",
+    "editor.background": "#282c34",
+    "editorGroupHeader.tabsBackground": "#21252b",
+    "tab.activeBackground": "#282c34",
+    "tab.activeBorderTop": "#61afef",
+    "statusBar.background": "#21252b",
+    "statusBar.foreground": "#abb2bf",
+    "panel.background": "#282c34",
+    "terminal.background": "#282c34",
+    "focusBorder": "#61afef"
+  }
+}

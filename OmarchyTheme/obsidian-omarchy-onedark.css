@@ -1,0 +1,14 @@
+/* Omarchy One Dark Pro — Obsidian CSS Snippet
+   Copia este archivo a <tu-vault>/.obsidian/snippets/ y actívalo en Ajustes -> Apariencia -> Fragmentos CSS */
+.theme-dark {
+  --background-primary: #282c34;
+  --background-primary-alt: #21252b;
+  --background-secondary: #21252b;
+  --background-secondary-alt: #181a1f;
+  --background-modifier-hover: #353b45;
+  --background-modifier-border: #353b45;
+  --text-normal: #abb2bf;
+  --text-muted: #5c6370;
+  --text-accent: #61afef;
+  --interactive-accent: #61afef;
+}

@@ -1,0 +1,308 @@
+<Window x:Class="OmarchyBar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Winmarchy"
+        Height="26"
+        Left="0"
+        Top="0"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="{DynamicResource ThemeBg}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing"
+        MouseLeftButtonDown="Bar_MouseLeftButtonDown"
+        MouseRightButtonUp="Bar_MouseRightButtonUp">
+
+    <Border x:Name="RootBorder"
+            Background="{DynamicResource ThemeBg}"
+            BorderBrush="{DynamicResource ThemeBorder}"
+            BorderThickness="0,0,0,1">
+        <Grid Margin="6,0,6,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: Botón Inicio + Espacios de trabajo + Apps en primer plano -->
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Stretch">
+
+                <!-- Botón Inicio (Menú propio de OmarchyBar, no abre la barra inferior) -->
+                <Button x:Name="StartButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="7,0,8,0"
+                        PreviewMouseLeftButtonDown="StartButton_MouseLeftDown"
+                        MouseDown="StartButton_MouseDown"
+                        ToolTip="Menú Inicio Winmarchy (clic izq) · Vista de tareas (clic medio) · Ajustes (clic der)">
+                    <TextBlock Text="󰖳"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeAccent}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Espacios de trabajo -->
+                <StackPanel x:Name="WorkspacesPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Stretch"
+                            Margin="2,0,0,0"
+                            Background="Transparent"
+                            MouseWheel="WorkspacesPanel_MouseWheel" />
+
+                <!-- Crear nuevo escritorio (+) -->
+                <Button x:Name="AddWorkspaceButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        Click="AddWorkspaceButton_Click"
+                        ToolTip="Nuevo espacio de trabajo (Win+Ctrl+D)">
+                    <TextBlock Text="+"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeMuted}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Vista de tareas (Win+Tab) -->
+                <Button x:Name="TaskViewButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        Click="TaskViewButton_Click"
+                        ToolTip="Vista de tareas (Win+Tab)">
+                    <TextBlock Text="󰕮"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeMuted}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Subtle Omarchy separator -->
+                <Border Width="1"
+                        Height="12"
+                        Margin="4,0,4,0"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource ThemeSurfaceHover}" />
+
+                <!-- Desplegable de apps en primer plano -->
+                <Button x:Name="ForegroundOverflowButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        PreviewMouseLeftButtonDown="ForegroundOverflowButton_MouseLeftDown"
+                        ToolTip="Ver todas las apps en primer plano">
+                    <TextBlock Text="󰅀"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeFg}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Inline foreground open windows icons -->
+                <StackPanel x:Name="ForegroundAppsPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Stretch" />
+
+                <!-- Expand/collapse foreground strip -->
+                <Button x:Name="ForegroundToggleButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="5,0"
+                        Click="ForegroundToggleButton_Click"
+                        ToolTip="Mostrar / ocultar iconos de apps en primer plano">
+                    <TextBlock x:Name="ForegroundToggleIcon"
+                               Text="‹"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeMuted}"
+                               VerticalAlignment="Center" />
+                </Button>
+            </StackPanel>
+
+            <!-- CENTER: Hora con fecha -->
+            <Button x:Name="ClockButton"
+                    Grid.Column="1"
+                    Style="{StaticResource BarItemButton}"
+                    Padding="10,0"
+                    PreviewMouseLeftButtonDown="ClockButton_MouseLeftDown"
+                    ToolTip="Clic para abrir calendario">
+                <TextBlock x:Name="ClockText"
+                           Text="Lun 14 Dic 2026  11:00"
+                           FontSize="12"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource ThemeFg}"
+                           VerticalAlignment="Center" />
+            </Button>
+
+            <!-- RIGHT: Plugins / Apps en segundo plano + indicadores minimalistas Omarchy -->
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Stretch">
+
+                <!-- Tray expander (Omarchy group/tray-expander style) -->
+                <Button x:Name="TrayToggleButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="5,0"
+                        Click="TrayToggleButton_Click"
+                        ToolTip="Mostrar / ocultar iconos de apps en segundo plano">
+                    <TextBlock x:Name="TrayToggleIcon"
+                               Text="‹"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeMuted}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Inline background / tray apps icons -->
+                <StackPanel x:Name="BackgroundAppsPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Stretch" />
+
+                <!-- Overflow popover for all background & tray apps -->
+                <Button x:Name="TrayOverflowButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        PreviewMouseLeftButtonDown="TrayOverflowButton_MouseLeftDown"
+                        ToolTip="Ver todas las apps en segundo plano y bandeja del sistema">
+                    <TextBlock Text="󰅃"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeFg}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Notifications Bell (Teams / Slack / Outlook alerts captured from bottom taskbar) -->
+                <Button x:Name="NotificationsButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        PreviewMouseLeftButtonDown="NotificationsButton_MouseLeftDown"
+                        ToolTip="Notificaciones (clic para ver alertas)">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="NotificationsIcon"
+                                   Text="󰂜"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeMuted}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="NotificationsCount"
+                                   Text=""
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Margin="3,0,0,0"
+                                   Foreground="{DynamicResource ThemeYellow}"
+                                   VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Subtle Omarchy separator -->
+                <Border Width="1"
+                        Height="12"
+                        Margin="4,0,4,0"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource ThemeSurfaceHover}" />
+
+                <!-- Bluetooth -->
+                <Button x:Name="BluetoothButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        PreviewMouseLeftButtonDown="BluetoothButton_MouseLeftDown"
+                        ToolTip="Bluetooth (clic para abrir dispositivos)">
+                    <TextBlock Text="󰂯"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeFg}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Network / Wi-Fi -->
+                <Button x:Name="NetworkButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        PreviewMouseLeftButtonDown="NetworkButton_MouseLeftDown"
+                        ToolTip="Red y Wi-Fi (clic para ver redes)">
+                    <TextBlock x:Name="NetworkIcon"
+                               Text="󰤨"
+                               FontSize="13"
+                               Foreground="{DynamicResource ThemeFg}"
+                               VerticalAlignment="Center" />
+                </Button>
+
+                <!-- Audio / Volume (click opens audio popup, middle-click mutes, scroll adjusts volume) -->
+                <Button x:Name="VolumeButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        PreviewMouseLeftButtonDown="VolumeButton_MouseLeftDown"
+                        MouseDown="VolumeButton_MouseDown"
+                        MouseWheel="VolumeButton_MouseWheel"
+                        ToolTip="Audio (clic: volumen y dispositivos · clic medio: silenciar · rueda: ajustar)">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="VolumeIcon"
+                                   Text="󰕾"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="VolumeLabel"
+                                   Text=""
+                                   FontSize="11"
+                                   Margin="4,0,0,0"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Button>
+
+                <!-- CPU -->
+                <Button x:Name="CpuButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        Click="CpuButton_Click"
+                        ToolTip="CPU / RAM (clic para Administrador de tareas)">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="󰍛"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="CpuLabel"
+                                   Text=""
+                                   FontSize="11"
+                                   Margin="4,0,0,0"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Battery (auto-hidden if no battery) -->
+                <Button x:Name="BatteryButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0"
+                        Click="BatteryButton_Click"
+                        ToolTip="Batería">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="BatteryIcon"
+                                   Text="󰁹"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="BatteryLabel"
+                                   Text="100%"
+                                   FontSize="11"
+                                   Margin="4,0,0,0"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Omarchy Theme & Settings Menu -->
+                <Button x:Name="MenuButton"
+                        Style="{StaticResource BarItemButton}"
+                        Padding="6,0,5,0"
+                        Click="MenuButton_Click"
+                        ToolTip="Menú Winmarchy (temas y configuración)">
+                    <TextBlock Text="󰏘"
+                               FontSize="12"
+                               Foreground="{DynamicResource ThemeMuted}"
+                               VerticalAlignment="Center" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

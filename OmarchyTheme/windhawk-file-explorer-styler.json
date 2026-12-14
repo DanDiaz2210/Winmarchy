@@ -1,0 +1,16 @@
+{
+  "theme": "",
+  "controlStyles[0].target": "Grid#RootGrid",
+  "controlStyles[0].styles[0]": "Background=#282c34",
+  "controlStyles[1].target": "Border#NavigationPaneBorder",
+  "controlStyles[1].styles[0]": "Background=#21252b",
+  "controlStyles[2].target": "Grid#CommandBarGrid",
+  "controlStyles[2].styles[0]": "Background=#282c34",
+  "controlStyles[3].target": "Grid#TabContainerGrid",
+  "controlStyles[3].styles[0]": "Background=#21252b",
+  "controlStyles[4].target": "Border#StatusBarBorder",
+  "controlStyles[4].styles[0]": "Background=#21252b",
+  "controlStyles[5].target": "TextBlock",
+  "controlStyles[5].styles[0]": "Foreground=#abb2bf",
+  "styleConstants[0]": "Accent=#61afef"
+}

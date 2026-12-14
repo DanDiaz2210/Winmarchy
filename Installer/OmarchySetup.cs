@@ -1,0 +1,469 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace WinmarchySetup
+{
+    public static class Program
+    {
+        private const string AppVersion = "1.0.0";
+        private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
+        private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";
+
+        private static readonly KeyValuePair<string, string>[] Themes = new[]
+        {
+            new KeyValuePair<string, string>("one-dark-pro", "One Dark Pro"),
+            new KeyValuePair<string, string>("tokyo-night", "Tokyo Night"),
+            new KeyValuePair<string, string>("matte-black", "Matte Black"),
+            new KeyValuePair<string, string>("catppuccin-mocha", "Catppuccin Mocha"),
+            new KeyValuePair<string, string>("gruvbox-dark", "Gruvbox Dark"),
+            new KeyValuePair<string, string>("nord", "Nord"),
+            new KeyValuePair<string, string>("kanagawa", "Kanagawa"),
+            new KeyValuePair<string, string>("everforest", "Everforest"),
+            new KeyValuePair<string, string>("rose-pine", "Rosé Pine")
+        };
+
+        [STAThread]
+        public static void Main(string[] args)
+        {
+            var app = new Application();
+            var win = BuildWindow();
+            app.Run(win);
+        }
+
+        private static Window BuildWindow()
+        {
+            var bg = ParseBrush("#282c34");
+            var surface = ParseBrush("#21252b");
+            var border = ParseBrush("#181a1f");
+            var fg = ParseBrush("#abb2bf");
+            var muted = ParseBrush("#5c6370");
+            var accent = ParseBrush("#61afef");
+            var green = ParseBrush("#98c379");
+            var red = ParseBrush("#e06c75");
+            var font = new FontFamily("FiraCode Nerd Font Propo, Cascadia Mono, Segoe UI");
+
+            var win = new Window
+            {
+                Title = "Instalador de Winmarchy",
+                Width = 495,
+                SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                WindowStyle = WindowStyle.None,
+                ResizeMode = ResizeMode.NoResize,
+                Background = bg,
+                FontFamily = font
+            };
+
+            var rootBorder = new Border
+            {
+                Background = bg,
+                BorderBrush = border,
+                BorderThickness = new Thickness(1)
+            };
+
+            var mainStack = new StackPanel();
+
+            var header = new Border
+            {
+                Background = surface,
+                BorderBrush = border,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(16, 12, 12, 12)
+            };
+            header.MouseLeftButtonDown += (s, e) => { try { win.DragMove(); } catch { } };
+
+            var headerGrid = new Grid();
+            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var titleStack = new StackPanel { Orientation = Orientation.Horizontal };
+            titleStack.Children.Add(new TextBlock
+            {
+                Text = "󰖳 ",
+                FontSize = 15,
+                Foreground = accent,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            titleStack.Children.Add(new TextBlock
+            {
+                Text = "Winmarchy Setup  v" + AppVersion,
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = fg,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            Grid.SetColumn(titleStack, 0);
+
+            var closeBtn = CreateFlatButton("×", muted, new Thickness(8, 2, 8, 2));
+            closeBtn.FontSize = 15;
+            closeBtn.Click += (s, e) => win.Close();
+            Grid.SetColumn(closeBtn, 1);
+
+            headerGrid.Children.Add(titleStack);
+            headerGrid.Children.Add(closeBtn);
+            header.Child = headerGrid;
+            mainStack.Children.Add(header);
+
+            var body = new StackPanel { Margin = new Thickness(18, 14, 18, 14) };
+            body.Children.Add(new TextBlock
+            {
+                Text = "Entorno de escritorio estilo Omarchy para Windows 11 (barra superior, bordes Hyprland, tema y terminal). Instalación sin permisos de administrador y desinstalador nativo incluido.",
+                FontSize = 11.5,
+                Foreground = muted,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+
+            var themeRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            themeRow.Children.Add(new TextBlock
+            {
+                Text = "Tema predeterminado:",
+                FontSize = 12,
+                Foreground = fg,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0)
+            });
+
+            var themeCombo = new ComboBox
+            {
+                Width = 200,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                FontSize = 12,
+                Padding = new Thickness(6, 4, 6, 4)
+            };
+            foreach (var kv in Themes)
+            {
+                themeCombo.Items.Add(kv.Value);
+            }
+            themeCombo.SelectedIndex = 0; // One Dark Pro
+            DockPanel.SetDock(themeCombo, Dock.Right);
+            themeRow.Children.Add(themeCombo);
+            body.Children.Add(themeRow);
+
+            var chkAutoStart = CreateCheckBox("Iniciar automáticamente con Windows", true, fg);
+            var chkAllMonitors = CreateCheckBox("Mostrar barra superior en todos los monitores", true, fg);
+            var chkHideTaskbar = CreateCheckBox("Ocultar barra inferior de Windows (alertas de Teams en Winmarchy)", true, fg);
+            var chkActiveBorder = CreateCheckBox("Borde activo estilo Hyprland (sin teñir encabezados ni Zen)", true, fg);
+            var chkSyncTheme = CreateCheckBox("Configurar tema en Windows, Windows Terminal, Alacritty y PowerShell", true, fg);
+            var chkCompactExplorer = CreateCheckBox("Vista compacta en el Explorador de archivos (espaciado reducido)", false, fg);
+            var chkWallpaper = CreateCheckBox("Generar y aplicar wallpaper minimalista 4K del tema", false, fg);
+
+            body.Children.Add(chkAutoStart);
+            body.Children.Add(chkAllMonitors);
+            body.Children.Add(chkHideTaskbar);
+            body.Children.Add(chkActiveBorder);
+            body.Children.Add(chkSyncTheme);
+            body.Children.Add(chkCompactExplorer);
+            body.Children.Add(chkWallpaper);
+
+            var statusText = new TextBlock
+            {
+                Text = "",
+                FontSize = 11.5,
+                Foreground = accent,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 10, 0, 0),
+                Visibility = Visibility.Collapsed
+            };
+            body.Children.Add(statusText);
+            mainStack.Children.Add(body);
+
+            var footer = new Border
+            {
+                Background = surface,
+                BorderBrush = border,
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                Padding = new Thickness(16, 10, 16, 10)
+            };
+
+            var btnRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var cancelBtn = CreateFlatButton("Cancelar", muted, new Thickness(14, 7, 14, 7));
+            cancelBtn.Margin = new Thickness(0, 0, 8, 0);
+            cancelBtn.Click += (s, e) => win.Close();
+
+            var installBtn = CreateFlatButton("Instalar Winmarchy", bg, new Thickness(18, 7, 18, 7));
+            installBtn.Background = accent;
+            installBtn.FontWeight = FontWeights.SemiBold;
+
+            installBtn.Click += (s, e) =>
+            {
+                installBtn.IsEnabled = false;
+                cancelBtn.IsEnabled = false;
+                statusText.Visibility = Visibility.Visible;
+                statusText.Foreground = accent;
+                statusText.Text = "Instalando Winmarchy y aplicando configuración...";
+
+                int selectedIdx = themeCombo.SelectedIndex >= 0 ? themeCombo.SelectedIndex : 0;
+                string themeId = Themes[selectedIdx].Key;
+                bool autoStart = chkAutoStart.IsChecked == true;
+                bool allMonitors = chkAllMonitors.IsChecked == true;
+                bool hideTaskbar = chkHideTaskbar.IsChecked == true;
+                bool activeBorder = chkActiveBorder.IsChecked == true;
+                bool syncTheme = chkSyncTheme.IsChecked == true;
+                bool compactExplorer = chkCompactExplorer.IsChecked == true;
+                bool applyWallpaper = chkWallpaper.IsChecked == true;
+
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    try
+                    {
+                        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                        string installDir = Path.Combine(localAppData, "Winmarchy");
+                        Directory.CreateDirectory(installDir);
+
+                        KillRunning("Winmarchy");
+                        KillRunning("OmarchyBar");
+                        CleanupLegacyInstall(localAppData);
+
+                        string appExe = Path.Combine(installDir, "Winmarchy.exe");
+                        string appConfig = Path.Combine(installDir, "Winmarchy.exe.config");
+                        string uninstExe = Path.Combine(installDir, "UninstallWinmarchy.exe");
+
+                        ExtractResource("Winmarchy.exe", appExe);
+                        ExtractResource("Winmarchy.exe.config", appConfig);
+                        ExtractResource("UninstallWinmarchy.exe", uninstExe);
+
+                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, syncTheme, compactExplorer, applyWallpaper);
+                        SetAutoStart(autoStart, appExe);
+                        RegisterUninstaller(installDir, appExe, uninstExe);
+                        CreateStartMenuShortcuts(appExe, uninstExe, installDir);
+
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = appExe,
+                            WorkingDirectory = installDir,
+                            UseShellExecute = true
+                        });
+
+                        win.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            statusText.Foreground = green;
+                            statusText.Text = "¡Listo! Winmarchy quedó instalado, ejecutándose y registrado en Aplicaciones instaladas.";
+                            cancelBtn.Content = "Finalizar";
+                            cancelBtn.IsEnabled = true;
+                            installBtn.Visibility = Visibility.Collapsed;
+                        }));
+                    }
+                    catch (Exception ex)
+                    {
+                        win.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            statusText.Foreground = red;
+                            statusText.Text = "Error durante la instalación: " + ex.Message;
+                            installBtn.IsEnabled = true;
+                            cancelBtn.IsEnabled = true;
+                        }));
+                    }
+                });
+            };
+
+            btnRow.Children.Add(cancelBtn);
+            btnRow.Children.Add(installBtn);
+            footer.Child = btnRow;
+            mainStack.Children.Add(footer);
+
+            rootBorder.Child = mainStack;
+            win.Content = rootBorder;
+            win.KeyDown += (s, e) => { if (e.Key == Key.Escape) win.Close(); };
+            return win;
+        }
+
+        private static void KillRunning(string name)
+        {
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    try
+                    {
+                        p.Kill();
+                        p.WaitForExit(2000);
+                    }
+                    catch { }
+                    finally { p.Dispose(); }
+                }
+            }
+            catch { }
+            Thread.Sleep(150);
+        }
+
+        private static void CleanupLegacyInstall(string localAppData)
+        {
+            try
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(LegacyUninstallRegPath, false);
+                using (var key = Registry.CurrentUser.OpenSubKey(AutoStartRegPath, true))
+                {
+                    if (key != null) key.DeleteValue("OmarchyBar", false);
+                }
+                string legacyPrograms = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "OmarchyBar");
+                if (Directory.Exists(legacyPrograms)) Directory.Delete(legacyPrograms, true);
+                string legacyDir = Path.Combine(localAppData, "OmarchyBar");
+                if (Directory.Exists(legacyDir)) Directory.Delete(legacyDir, true);
+            }
+            catch { }
+        }
+
+        private static void ExtractResource(string resourceName, string destinationPath)
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            using (Stream stream = asm.GetManifestResourceStream(resourceName))
+            {
+                if (stream == null)
+                    throw new InvalidOperationException("No se encontró el recurso incrustado: " + resourceName);
+
+                using (FileStream fs = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    stream.CopyTo(fs);
+                }
+            }
+        }
+
+        private static void ConfigureInstalledApp(
+            string appExePath, string themeId, bool allMonitors,
+            bool hideTaskbar, bool activeBorder, bool syncTheme, bool compactExplorer, bool applyWallpaper)
+        {
+            var asm = Assembly.LoadFrom(appExePath);
+
+            var cfgType = asm.GetType("OmarchyBar.Models.BarConfig");
+            var cfg = cfgType.GetMethod("Load", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
+
+            cfgType.GetProperty("ConfigVersion").SetValue(cfg, 3, null);
+            cfgType.GetProperty("Theme").SetValue(cfg, themeId, null);
+            cfgType.GetProperty("ShowOnAllMonitors").SetValue(cfg, allMonitors, null);
+            cfgType.GetProperty("HideWindowsTaskbar").SetValue(cfg, hideTaskbar, null);
+            cfgType.GetProperty("ShowActiveWindowBorder").SetValue(cfg, activeBorder, null);
+            cfgType.GetProperty("CompactExplorer").SetValue(cfg, compactExplorer, null);
+            cfgType.GetProperty("CaptureTaskbarFlashes").SetValue(cfg, true, null);
+            cfgType.GetProperty("ExpandForegroundApps").SetValue(cfg, false, null);
+            cfgType.GetProperty("ExpandBackgroundApps").SetValue(cfg, false, null);
+            cfgType.GetProperty("SyncSystemTheme").SetValue(cfg, syncTheme, null);
+            cfgType.GetMethod("Save").Invoke(cfg, null);
+
+            var paletteType = asm.GetType("OmarchyBar.Models.ThemePalette");
+            var palette = paletteType.GetMethod("GetById", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { themeId });
+
+            var syncType = asm.GetType("OmarchyBar.Services.ThemeSyncService");
+            var sync = Activator.CreateInstance(syncType);
+
+            if (syncTheme)
+            {
+                var syncAllMethod = syncType.GetMethod("SyncAll", new[] { paletteType, typeof(bool) });
+                syncAllMethod.Invoke(sync, new object[] { palette, compactExplorer });
+            }
+            else if (compactExplorer)
+            {
+                syncType.GetMethod("ApplyExplorerCompactMode").Invoke(sync, new object[] { true });
+            }
+            if (applyWallpaper)
+            {
+                syncType.GetMethod("GenerateAndApplyWallpaper").Invoke(sync, new object[] { palette });
+            }
+        }
+
+        private static void SetAutoStart(bool enabled, string appExePath)
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(AutoStartRegPath, true))
+                {
+                    if (key == null) return;
+                    if (enabled) key.SetValue("Winmarchy", "\"" + appExePath + "\"");
+                    else key.DeleteValue("Winmarchy", false);
+                }
+            }
+            catch { }
+        }
+
+        private static void RegisterUninstaller(string installDir, string appExePath, string uninstExePath)
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.CreateSubKey(UninstallRegPath))
+                {
+                    if (key == null) return;
+                    key.SetValue("DisplayName", "Winmarchy");
+                    key.SetValue("DisplayVersion", AppVersion);
+                    key.SetValue("Publisher", "Winmarchy");
+                    key.SetValue("InstallLocation", installDir);
+                    key.SetValue("DisplayIcon", appExePath);
+                    key.SetValue("UninstallString", "\"" + uninstExePath + "\"");
+                    key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                    key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+                    key.SetValue("EstimatedSize", 450, RegistryValueKind.DWord);
+                }
+            }
+            catch { }
+        }
+
+        private static void CreateStartMenuShortcuts(string appExePath, string uninstExePath, string installDir)
+        {
+            try
+            {
+                string folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                    "Winmarchy");
+                Directory.CreateDirectory(folder);
+
+                CreateShortcut(Path.Combine(folder, "Winmarchy.lnk"), appExePath, installDir, "Entorno minimalista estilo Omarchy para Windows 11");
+                CreateShortcut(Path.Combine(folder, "Desinstalar Winmarchy.lnk"), uninstExePath, installDir, "Desinstala Winmarchy y restaura Windows");
+            }
+            catch { }
+        }
+
+        private static void CreateShortcut(string shortcutPath, string targetPath, string workingDir, string description)
+        {
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return;
+            object shell = Activator.CreateInstance(shellType);
+            object sc = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
+            Type scType = sc.GetType();
+            scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { targetPath });
+            scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { workingDir });
+            scType.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { description });
+            scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
+        }
+
+        private static SolidColorBrush ParseBrush(string hex)
+        {
+            var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
+            b.Freeze();
+            return b;
+        }
+
+        private static CheckBox CreateCheckBox(string text, bool isChecked, Brush fg)
+        {
+            return new CheckBox
+            {
+                Content = new TextBlock { Text = text, Foreground = fg, FontSize = 11.5, TextWrapping = TextWrapping.Wrap },
+                IsChecked = isChecked,
+                Margin = new Thickness(0, 0, 0, 7),
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+        }
+
+        private static Button CreateFlatButton(string text, Brush fg, Thickness pad)
+        {
+            return new Button
+            {
+                Content = text,
+                Foreground = fg,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = pad,
+                Cursor = Cursors.Hand,
+                FontSize = 12
+            };
+        }
+    }
+}
