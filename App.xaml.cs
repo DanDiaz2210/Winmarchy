@@ -34,6 +34,8 @@ namespace Winmarchy
         public NotificationService Notifications { get; private set; }
         public ThemeSyncService ThemeSync { get; private set; }
         public ActiveBorderService ActiveBorder { get; private set; }
+        public MusicService Music { get; private set; }
+        public PomodoroService Pomodoro { get; private set; }
 
         public bool IsAnyPopupOpenGlobally
         {
@@ -172,10 +174,14 @@ namespace Winmarchy
             Notifications = new NotificationService();
             ThemeSync = new ThemeSyncService();
             ActiveBorder = new ActiveBorderService(Dispatcher);
+            Music = new MusicService();
+            Pomodoro = new PomodoroService(Config);
             ApplyTheme(Config.Theme, save: false);
             ApplyWindowsTaskbarVisibility();
             SpawnBars();
             ActiveBorder.SetEnabled(Config.ShowActiveWindowBorder);
+            Music.SetEnabled(Config.ShowMusicModule);
+            Pomodoro.SetEnabled(Config.ShowPomodoroModule);
         }
 
         public void ApplyTheme(string themeId, bool save = true)
@@ -215,7 +221,35 @@ namespace Winmarchy
             InstalledApps = new InstalledAppsService();
             InstalledApps.PreloadAsync();
             ApplyTheme(Config.Theme, save: false);
+            if (Music != null) Music.SetEnabled(Config.ShowMusicModule);
+            if (Pomodoro != null)
+            {
+                Pomodoro.LoadFromConfig(Config);
+                Pomodoro.SetEnabled(Config.ShowPomodoroModule);
+            }
             RespawnBars();
+        }
+
+        public void SetMusicModuleEnabled(bool enabled)
+        {
+            Config.ShowMusicModule = enabled;
+            Config.Save();
+            if (Music != null) Music.SetEnabled(enabled);
+            foreach (var bar in _bars)
+            {
+                bar.RefreshMusicModule();
+            }
+        }
+
+        public void SetPomodoroModuleEnabled(bool enabled)
+        {
+            Config.ShowPomodoroModule = enabled;
+            Config.Save();
+            if (Pomodoro != null) Pomodoro.SetEnabled(enabled);
+            foreach (var bar in _bars)
+            {
+                bar.RefreshPomodoroModule();
+            }
         }
 
         public void SaveAndApplySettings()
@@ -274,6 +308,14 @@ namespace Winmarchy
         public void ExitApp()
         {
             // Always restore the Windows taskbar and dispose active border overlay before exiting
+            if (Music != null)
+            {
+                try { Music.Dispose(); } catch { }
+            }
+            if (Pomodoro != null)
+            {
+                try { Pomodoro.Dispose(); } catch { }
+            }
             if (ActiveBorder != null)
             {
                 try { ActiveBorder.Dispose(); } catch { }

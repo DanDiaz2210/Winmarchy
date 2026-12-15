@@ -88,6 +88,9 @@ namespace Winmarchy.Services
         public const ushort VK_A = 0x41;
         public const ushort VK_B = 0x42;
         public const ushort VK_D = 0x44;
+        public const ushort VK_MEDIA_NEXT_TRACK = 0xB0;
+        public const ushort VK_MEDIA_PREV_TRACK = 0xB1;
+        public const ushort VK_MEDIA_PLAY_PAUSE = 0xB3;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
@@ -513,6 +516,9 @@ namespace Winmarchy.Services
         public static void CloseDesktopShortcut() { SendKeyCombo(VK_LWIN, VK_CONTROL, VK_F4); }
         public static void SwitchDesktopLeftShortcut() { SendKeyCombo(VK_LWIN, VK_CONTROL, VK_LEFT); }
         public static void SwitchDesktopRightShortcut() { SendKeyCombo(VK_LWIN, VK_CONTROL, VK_RIGHT); }
+        public static void SendMediaPrevious() { SendKeyCombo(VK_MEDIA_PREV_TRACK); }
+        public static void SendMediaPlayPause() { SendKeyCombo(VK_MEDIA_PLAY_PAUSE); }
+        public static void SendMediaNext() { SendKeyCombo(VK_MEDIA_NEXT_TRACK); }
 
         public static void OpenSystemTrayOverflow()
         {

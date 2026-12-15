@@ -14,7 +14,7 @@ namespace WinmarchySetup
 {
     public static class Program
     {
-        private const string AppVersion = "1.0.0";
+        private const string AppVersion = "1.1.0";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
         private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";
@@ -154,6 +154,8 @@ namespace WinmarchySetup
             var chkAllMonitors = CreateCheckBox("Mostrar barra superior en todos los monitores", true, fg);
             var chkHideTaskbar = CreateCheckBox("Ocultar barra inferior de Windows (alertas de Teams en Winmarchy)", true, fg);
             var chkActiveBorder = CreateCheckBox("Borde activo estilo Hyprland (sin teñir encabezados ni Zen)", true, fg);
+            var chkMusicModule = CreateCheckBox("Módulo de música en la barra (visualizador, controles y popup)", true, fg);
+            var chkPomodoroModule = CreateCheckBox("Temporizador Pomodoro en la barra (enfoque, descanso y popup)", true, fg);
             var chkSyncTheme = CreateCheckBox("Configurar tema en Windows, Windows Terminal, Alacritty y PowerShell", true, fg);
             var chkCompactExplorer = CreateCheckBox("Vista compacta en el Explorador de archivos (espaciado reducido)", false, fg);
             var chkWallpaper = CreateCheckBox("Generar y aplicar wallpaper minimalista 4K del tema", false, fg);
@@ -162,6 +164,8 @@ namespace WinmarchySetup
             body.Children.Add(chkAllMonitors);
             body.Children.Add(chkHideTaskbar);
             body.Children.Add(chkActiveBorder);
+            body.Children.Add(chkMusicModule);
+            body.Children.Add(chkPomodoroModule);
             body.Children.Add(chkSyncTheme);
             body.Children.Add(chkCompactExplorer);
             body.Children.Add(chkWallpaper);
@@ -209,6 +213,8 @@ namespace WinmarchySetup
                 bool allMonitors = chkAllMonitors.IsChecked == true;
                 bool hideTaskbar = chkHideTaskbar.IsChecked == true;
                 bool activeBorder = chkActiveBorder.IsChecked == true;
+                bool musicModule = chkMusicModule.IsChecked == true;
+                bool pomodoroModule = chkPomodoroModule.IsChecked == true;
                 bool syncTheme = chkSyncTheme.IsChecked == true;
                 bool compactExplorer = chkCompactExplorer.IsChecked == true;
                 bool applyWallpaper = chkWallpaper.IsChecked == true;
@@ -233,7 +239,7 @@ namespace WinmarchySetup
                         ExtractResource("Winmarchy.exe.config", appConfig);
                         ExtractResource("UninstallWinmarchy.exe", uninstExe);
 
-                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, syncTheme, compactExplorer, applyWallpaper);
+                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, musicModule, pomodoroModule, syncTheme, compactExplorer, applyWallpaper);
                         SetAutoStart(autoStart, appExe);
                         RegisterUninstaller(installDir, appExe, uninstExe);
                         CreateStartMenuShortcuts(appExe, uninstExe, installDir);
@@ -331,18 +337,20 @@ namespace WinmarchySetup
 
         private static void ConfigureInstalledApp(
             string appExePath, string themeId, bool allMonitors,
-            bool hideTaskbar, bool activeBorder, bool syncTheme, bool compactExplorer, bool applyWallpaper)
+            bool hideTaskbar, bool activeBorder, bool musicModule, bool pomodoroModule, bool syncTheme, bool compactExplorer, bool applyWallpaper)
         {
             var asm = Assembly.LoadFrom(appExePath);
 
             var cfgType = asm.GetType("Winmarchy.Models.BarConfig");
             var cfg = cfgType.GetMethod("Load", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
 
-            cfgType.GetProperty("ConfigVersion").SetValue(cfg, 3, null);
+            cfgType.GetProperty("ConfigVersion").SetValue(cfg, 5, null);
             cfgType.GetProperty("Theme").SetValue(cfg, themeId, null);
             cfgType.GetProperty("ShowOnAllMonitors").SetValue(cfg, allMonitors, null);
             cfgType.GetProperty("HideWindowsTaskbar").SetValue(cfg, hideTaskbar, null);
             cfgType.GetProperty("ShowActiveWindowBorder").SetValue(cfg, activeBorder, null);
+            cfgType.GetProperty("ShowMusicModule").SetValue(cfg, musicModule, null);
+            cfgType.GetProperty("ShowPomodoroModule").SetValue(cfg, pomodoroModule, null);
             cfgType.GetProperty("CompactExplorer").SetValue(cfg, compactExplorer, null);
             cfgType.GetProperty("CaptureTaskbarFlashes").SetValue(cfg, true, null);
             cfgType.GetProperty("ExpandForegroundApps").SetValue(cfg, false, null);

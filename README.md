@@ -4,14 +4,14 @@
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-61afef?style=flat-square)
 ![Runtime](https://img.shields.io/badge/.NET%20Framework-4.8%20(nativo)-98c379?style=flat-square)
-![Size](https://img.shields.io/badge/installer-~270%20KB-c678dd?style=flat-square)
+![Size](https://img.shields.io/badge/installer-~335%20KB-c678dd?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-e5c07b?style=flat-square)
 
 ---
 
 ## Por qué Winmarchy
 
-**Winmarchy** trae la estética limpia, rápida y sin distracciones de **Omarchy (Hyprland + Waybar)** a **Windows 11** en un único ejecutable nativo C#/WPF (~220 KB, **sin Electron** y con consumo mínimo de RAM y CPU):
+**Winmarchy** trae la estética limpia, rápida y sin distracciones de **Omarchy (Hyprland + Waybar)** a **Windows 11** en un único ejecutable nativo C#/WPF (~290 KB, **sin Electron** y con consumo mínimo de RAM y CPU):
 
 - **100% en espacio de usuario**: no requiere permisos de administrador, no parcha DLLs de `System32` y es apto para equipos personales y corporativos.
 - **Instalador único + desinstalador nativo**: despliega todo con doble clic (`WinmarchySetup.exe`) y desinstala con restauración completa desde *Configuración → Aplicaciones instaladas*.
@@ -31,9 +31,9 @@
 ### Distribución de módulos
 | Zona | Módulos e interacciones |
 | :--- | :--- |
-| **Izquierda** | **Menú Inicio propio (`󰖳`)** con buscador instantáneo, apps instaladas, accesos rápidos y controles de energía (sin abrir la barra inferior de Windows). **Espacios de trabajo** nativos de Windows 11 (`Win+Tab`) con clic, rueda del ratón, `+` y `󰕮`. **Apps en primer plano** agrupadas por aplicación (acordeón tipo `Excel [3] ▸` para elegir archivo exacto o cerrarlo con `×`, en orden fijo por apertura). |
+| **Izquierda** | **Menú Inicio propio (`󰖳`)** con buscador instantáneo, apps instaladas, accesos rápidos y controles de energía (sin abrir la barra inferior de Windows). **Espacios de trabajo** nativos de Windows 11 (`Win+Tab`) con clic, rueda del ratón, `+` y `󰕮`. **Módulo de música opcional** estilo `omarchy-bar-music` (visualizador de 5 barras en tiempo real, controles en hover, marquee de título/artista y popup con VU meter de 20 barras, barra de progreso, salto `±5s` y volumen). **Apps en primer plano** agrupadas por aplicación (acordeón tipo `Excel [3] ▸` para elegir archivo exacto o cerrarlo con `×`, en orden fijo por apertura). |
 | **Centro** | **Fecha con año y hora** (`Lun 14 Dic 2026  17:30`) + **Calendario oscuro interactivo** al hacer clic. |
-| **Derecha** | **Apps en segundo plano / bandeja** (comprimible + popover y acceso `Win+B`). **Notificaciones (`󰂚`)** capturadas de Teams, Outlook, Slack, Discord, WhatsApp y Telegram. **Bluetooth (`󰂯`)**, **Red / Wi-Fi (`󰤨`)** con escaneo y conexión directa, **Audio (`󰕾`)** con volumen de salida/micrófono y selector de dispositivos, **CPU / RAM (`󰍛`)** (abre Administrador de tareas directo en **Rendimiento**), **Batería** y **Menú de temas (`󰏘`)**. |
+| **Derecha** | **Temporizador Pomodoro opcional** estilo `omarchy-bar-pomodoro` (clic izq: iniciar/pausar, clic der: reiniciar, `󰒓`/medio: popup con presets `25/5`, `30/5`, `45/10`, `50/10`, duraciones ajustables y notificaciones). **Apps en segundo plano / bandeja** (comprimible + popover y acceso `Win+B`). **Notificaciones (`󰂚`)** capturadas de Teams, Outlook, Slack, Discord, WhatsApp y Telegram. **Bluetooth (`󰂯`)**, **Red / Wi-Fi (`󰤨`)** con escaneo y conexión directa, **Audio (`󰕾`)** con volumen de salida/micrófono y selector de dispositivos, **CPU / RAM (`󰍛`)** (abre Administrador de tareas directo en **Rendimiento**), **Batería** y **Menú de temas (`󰏘`)**. |
 
 ### Borde activo estilo Hyprland y sincronización de temas
 - **Borde activo de `2px`**: dibujado de forma nativa por Winmarchy (`SetWinEventHook` + `DWMWA_EXTENDED_FRAME_BOUNDS`) en el color acento del tema activo, sin alterar los encabezados de apps clásicas (`mRemoteNG`, `SAP`, `7-Zip`) ni los márgenes de navegadores sin marco (`Zen Browser`).
@@ -61,7 +61,7 @@
 
 ### Opción 1 — Instalador único (recomendado)
 1. Descarga **`WinmarchySetup.exe`** desde la sección **Releases** del repositorio (o compílalo con `.\build-installer.ps1`).
-2. Ejecuta **`WinmarchySetup.exe`**, elige tu tema predeterminado y marca las opciones que prefieras (auto-inicio, multimonitor, ocultar barra inferior, borde Hyprland, sincronización con Terminal/PowerShell, vista compacta del Explorador opcional o wallpaper 4K opcional).
+2. Ejecuta **`WinmarchySetup.exe`**, elige tu tema predeterminado y marca las opciones que prefieras (auto-inicio, multimonitor, ocultar barra inferior, borde Hyprland, módulo de música, temporizador Pomodoro, sincronización con Terminal/PowerShell, vista compacta del Explorador opcional o wallpaper 4K opcional).
 3. Haz clic en **Instalar Winmarchy**.
 
 > **Fuente recomendada:** instala [FiraCode Nerd Font](https://www.nerdfonts.com/font-downloads) (o cualquier Nerd Font Propo) para visualizar todos los iconos minimalistas con nitidez perfecta.
@@ -114,7 +114,9 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 │   ├── AudioPopup.xaml / .cs               # Volumen salida/entrada y selector de dispositivos Core Audio
 │   ├── NetworkPopup.xaml / .cs             # Estado de red y gestión Wi-Fi nativa (wlanapi.dll)
 │   ├── BluetoothPopup.xaml / .cs           # Dispositivos Bluetooth emparejados/conectados
-│   └── NotificationsPopup.xaml / .cs       # Centro de notificaciones capturadas (Teams/Slack/Outlook)
+│   ├── NotificationsPopup.xaml / .cs       # Centro de notificaciones capturadas (Teams/Slack/Outlook)
+│   ├── MusicPopup.xaml / .cs               # Reproductor minimalista con VU meter de 20 barras, seek ±5s y volumen
+│   └── PomodoroPopup.xaml / .cs            # Temporizador Pomodoro con presets, steppers y auto-inicio
 ├── Models/
 │   ├── BarConfig.cs                        # Configuración persistente (%APPDATA%\Winmarchy\config.json)
 │   └── ThemePalette.cs                     # Los 9 temas oficiales de Omarchy
@@ -125,6 +127,9 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 │   ├── BackgroundAppsService.cs            # Ventanas en primer plano (orden estable) y apps en segundo plano
 │   ├── InstalledAppsService.cs             # Escáner cacheado de accesos directos del Menú Inicio
 │   ├── AudioService.cs                     # Core Audio + IPolicyConfig para cambio de dispositivos
+│   ├── AudioSpectrumService.cs             # Captura WASAPI Loopback + FFT 1024 pts (20 bandas en vivo)
+│   ├── MusicService.cs                     # Detección y control universal multimedia vía SMTC nativo de Windows 11
+│   ├── PomodoroService.cs                  # Motor compartido de Pomodoro con persistencia y notificaciones nativas
 │   ├── NetworkService.cs                   # Escaneo y conexión Wi-Fi vía wlanapi.dll
 │   ├── BluetoothService.cs                 # BluetoothAPIs.dll
 │   ├── NotificationService.cs              # Captura HSHELL_FLASH y contadores (N) de Teams/apps

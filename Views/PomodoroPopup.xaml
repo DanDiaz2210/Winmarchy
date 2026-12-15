@@ -1,0 +1,299 @@
+<Window x:Class="Winmarchy.Views.PomodoroPopup"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        Background="{DynamicResource ThemeSurface}"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        Loaded="Window_Loaded"
+        Closed="Window_Closed"
+        Deactivated="Window_Deactivated"
+        KeyDown="Window_KeyDown">
+    <Window.Resources>
+        <Style x:Key="PomodoroButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ThemeBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource ThemeFg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeSurfaceHover}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,5" />
+            <Setter Property="FontFamily" Value="{StaticResource OmarchyFont}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeSurfaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="OmarchyToggleSwitch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Track"
+                                Width="34"
+                                Height="18"
+                                CornerRadius="9"
+                                Background="{DynamicResource ThemeBg}"
+                                BorderBrush="{DynamicResource ThemeSurfaceHover}"
+                                BorderThickness="1"
+                                SnapsToDevicePixels="True">
+                            <Border x:Name="Thumb"
+                                    Width="12"
+                                    Height="12"
+                                    CornerRadius="6"
+                                    Margin="2,0,2,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource ThemeMuted}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource ThemeAccent}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource ThemeAccent}" />
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource ThemeBg}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{DynamicResource ThemeSurface}"
+            BorderBrush="{DynamicResource ThemeBorder}"
+            BorderThickness="1"
+            Width="320"
+            Padding="10,10">
+        <StackPanel>
+            <!-- Header: Phase + Live Countdown -->
+            <DockPanel Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderIcon"
+                               Text="󰔟"
+                               FontFamily="{StaticResource OmarchyFont}"
+                               FontSize="18"
+                               Foreground="{DynamicResource ThemeFg}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Pomodoro"
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="13"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeFg}" />
+                        <TextBlock x:Name="HeaderSubtitle"
+                                   Text="Enfoque · En pausa"
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource ThemeMuted}"
+                                   Margin="0,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="HeaderTimeText"
+                           DockPanel.Dock="Right"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Text="25:00"
+                           FontFamily="{StaticResource OmarchyFont}"
+                           FontSize="19"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource ThemeFg}" />
+            </DockPanel>
+
+            <!-- Action Buttons -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="StartPauseBtn"
+                        Grid.Column="0"
+                        Style="{StaticResource PomodoroButton}"
+                        Content="Iniciar"
+                        Click="StartPauseBtn_Click" />
+
+                <Button x:Name="ResetBtn"
+                        Grid.Column="2"
+                        Style="{StaticResource PomodoroButton}"
+                        Content="Reiniciar"
+                        Click="ResetBtn_Click" />
+
+                <Button x:Name="SwitchPhaseBtn"
+                        Grid.Column="4"
+                        Style="{StaticResource PomodoroButton}"
+                        Content="Descanso"
+                        Click="SwitchPhaseBtn_Click" />
+            </Grid>
+
+            <!-- Separator -->
+            <Border Height="1"
+                    Background="{DynamicResource ThemeSurfaceHover}"
+                    Margin="0,10,0,8" />
+
+            <!-- Quick Presets -->
+            <TextBlock Text="Ajustes rápidos"
+                       FontFamily="{StaticResource OmarchyFont}"
+                       FontSize="10"
+                       Foreground="{DynamicResource ThemeMuted}"
+                       Margin="0,0,0,6" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="Preset25Btn" Grid.Column="0" Style="{StaticResource PomodoroButton}" FontSize="10.5" Padding="4,4" Content="25 / 5" Click="Preset25Btn_Click" />
+                <Button x:Name="Preset30Btn" Grid.Column="2" Style="{StaticResource PomodoroButton}" FontSize="10.5" Padding="4,4" Content="30 / 5" Click="Preset30Btn_Click" />
+                <Button x:Name="Preset45Btn" Grid.Column="4" Style="{StaticResource PomodoroButton}" FontSize="10.5" Padding="4,4" Content="45 / 10" Click="Preset45Btn_Click" />
+                <Button x:Name="Preset50Btn" Grid.Column="6" Style="{StaticResource PomodoroButton}" FontSize="10.5" Padding="4,4" Content="50 / 10" Click="Preset50Btn_Click" />
+            </Grid>
+
+            <!-- Separator -->
+            <Border Height="1"
+                    Background="{DynamicResource ThemeSurfaceHover}"
+                    Margin="0,10,0,8" />
+
+            <!-- Custom Durations -->
+            <!-- Enfoque -->
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Enfoque"
+                           FontFamily="{StaticResource OmarchyFont}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ThemeFg}"
+                           VerticalAlignment="Center" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="FocusMinus5Btn" Style="{StaticResource PomodoroButton}" FontSize="10" Padding="6,4" Content="-5" Margin="0,0,4,0" Click="FocusMinus5Btn_Click" />
+                    <Button x:Name="FocusMinus1Btn" Style="{StaticResource PomodoroButton}" FontSize="11" Padding="8,4" Content="-" Margin="0,0,4,0" Click="FocusMinus1Btn_Click" />
+                    <Border Background="{DynamicResource ThemeBg}"
+                            BorderBrush="{DynamicResource ThemeSurfaceHover}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Width="54"
+                            Height="25"
+                            Margin="0,0,4,0"
+                            MouseWheel="FocusValue_MouseWheel"
+                            ToolTip="Usa la rueda del mouse para ajustar (1–180 min)">
+                        <TextBlock x:Name="FocusValueText"
+                                   Text="25m"
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="11.5"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <Button x:Name="FocusPlus1Btn" Style="{StaticResource PomodoroButton}" FontSize="11" Padding="8,4" Content="+" Margin="0,0,4,0" Click="FocusPlus1Btn_Click" />
+                    <Button x:Name="FocusPlus5Btn" Style="{StaticResource PomodoroButton}" FontSize="10" Padding="6,4" Content="+5" Click="FocusPlus5Btn_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Descanso -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Descanso"
+                           FontFamily="{StaticResource OmarchyFont}"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ThemeFg}"
+                           VerticalAlignment="Center" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BreakMinus5Btn" Style="{StaticResource PomodoroButton}" FontSize="10" Padding="6,4" Content="-5" Margin="0,0,4,0" Click="BreakMinus5Btn_Click" />
+                    <Button x:Name="BreakMinus1Btn" Style="{StaticResource PomodoroButton}" FontSize="11" Padding="8,4" Content="-" Margin="0,0,4,0" Click="BreakMinus1Btn_Click" />
+                    <Border Background="{DynamicResource ThemeBg}"
+                            BorderBrush="{DynamicResource ThemeSurfaceHover}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Width="54"
+                            Height="25"
+                            Margin="0,0,4,0"
+                            MouseWheel="BreakValue_MouseWheel"
+                            ToolTip="Usa la rueda del mouse para ajustar (1–60 min)">
+                        <TextBlock x:Name="BreakValueText"
+                                   Text="5m"
+                                   FontFamily="{StaticResource OmarchyFont}"
+                                   FontSize="11.5"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <Button x:Name="BreakPlus1Btn" Style="{StaticResource PomodoroButton}" FontSize="11" Padding="8,4" Content="+" Margin="0,0,4,0" Click="BreakPlus1Btn_Click" />
+                    <Button x:Name="BreakPlus5Btn" Style="{StaticResource PomodoroButton}" FontSize="10" Padding="6,4" Content="+5" Click="BreakPlus5Btn_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Separator -->
+            <Border Height="1"
+                    Background="{DynamicResource ThemeSurfaceHover}"
+                    Margin="0,10,0,8" />
+
+            <!-- Auto-start Next Phase -->
+            <DockPanel>
+                <TextBlock Text="Auto-iniciar siguiente fase"
+                           FontFamily="{StaticResource OmarchyFont}"
+                           FontSize="11"
+                           Foreground="{DynamicResource ThemeFg}"
+                           VerticalAlignment="Center" />
+                <CheckBox x:Name="AutoStartToggle"
+                          DockPanel.Dock="Right"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Center"
+                          Style="{StaticResource OmarchyToggleSwitch}"
+                          Click="AutoStartToggle_Click" />
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

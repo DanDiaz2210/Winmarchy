@@ -4,6 +4,22 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-15
+
+### Añadido
+- **Módulo seleccionable de Música estilo `omarchy-bar-music`**:
+  - Detección y control universal multimedia mediante **SMTC nativo de Windows 11** (`GlobalSystemMediaTransportControlsSessionManager`) compatible con Spotify, Zen Browser, Firefox, Chrome, Edge, Brave, VLC, Apple Music y más.
+  - **Espectro de audio en tiempo real** vía captura nativa **WASAPI Loopback + FFT de 1024 puntos** (20 bandas logarítmicas a ~30 FPS, auto-sensibilidad, 0% CPU en pausa/inactivo y animación suave de respaldo).
+  - **Widget compacto en la barra** (oculto automáticamente sin reproducción activa): visualizador de **5 barras**, transición en hover a controles clicables (`󰒮`, `󰏤`/`󰐊`, `󰒭`) y **marquee desplazable (`116px`)** con título y artista.
+  - **Popup minimalista (`MusicPopup`)**: título/artista/estado completos, **VU meter de 20 barras** con degradado vertical de 5 colores (verde → azul → amarillo → naranja → rojo), barra de progreso clicable, controles de transporte + salto `±5s` y volumen en vivo sincronizado con Core Audio.
+- **Módulo seleccionable de Pomodoro estilo `omarchy-bar-pomodoro`**:
+  - Temporizador compacto sincronizado en todos los monitores con icono de fase (`󰔟` Enfoque / `󰅶` Descanso), clic izquierdo (iniciar/pausar), clic derecho (reiniciar) y botón `󰒓` o clic medio (abrir configuración).
+  - **Popup de configuración (`PomodoroPopup`)**: acciones rápidas, presets (`25/5`, `30/5`, `45/10`, `50/10`), duraciones personalizadas de Enfoque (`1–180 min`) y Descanso (`1–60 min`) con botones o rueda del mouse, auto-inicio de siguiente fase, persistencia en `config.json` y notificaciones nativas de escritorio.
+- **Toggles dedicados** en clic derecho → *Módulos visibles* y casillas seleccionables en **`WinmarchySetup.exe`** (`ShowMusicModule`, `ShowPomodoroModule`).
+
+### Cambiado
+- **Reorganización integral del repositorio y nombres**: `Winmarchy.csproj`, `Views/`, `Theme/`, `Installer/WinmarchySetup.cs`, `Installer/UninstallWinmarchy.cs` y unificación de namespaces `Winmarchy.*` preservando 100% de compatibilidad con instalaciones previas (`OmarchyBar`).
+
 ## [1.0.0] - 2026-12-14
 
 ### Añadido

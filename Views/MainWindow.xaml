@@ -81,6 +81,110 @@
                                VerticalAlignment="Center" />
                 </Button>
 
+                <!-- Separador del módulo de música (solo visible cuando hay reproducción activa) -->
+                <Border x:Name="MusicSeparator"
+                        Width="1"
+                        Height="12"
+                        Margin="4,0,4,0"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource ThemeSurfaceHover}"
+                        Visibility="Collapsed" />
+
+                <!-- Módulo de Música estilo omarchy-bar-music (5 barras / controles en hover + marquee clicable) -->
+                <Border x:Name="MusicModuleContainer"
+                        Background="Transparent"
+                        Padding="4,0,5,0"
+                        VerticalAlignment="Stretch"
+                        Visibility="Collapsed"
+                        MouseEnter="MusicModule_MouseEnter"
+                        MouseLeave="MusicModule_MouseLeave">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Slot izquierdo: visualizador 5 barras (reposo) o controles (hover) -->
+                        <Grid x:Name="MusicLeftSlot"
+                              VerticalAlignment="Center"
+                              Margin="0,0,7,0">
+                            <StackPanel x:Name="MusicVisualizerBox"
+                                        Orientation="Horizontal"
+                                        Width="25"
+                                        Height="14"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center">
+                                <Border x:Name="MusicBar0" Width="3" Height="3" CornerRadius="1.5" Margin="0,0,2.5,0" VerticalAlignment="Bottom" Background="{DynamicResource ThemeFg}" />
+                                <Border x:Name="MusicBar1" Width="3" Height="3" CornerRadius="1.5" Margin="0,0,2.5,0" VerticalAlignment="Bottom" Background="{DynamicResource ThemeFg}" />
+                                <Border x:Name="MusicBar2" Width="3" Height="3" CornerRadius="1.5" Margin="0,0,2.5,0" VerticalAlignment="Bottom" Background="{DynamicResource ThemeFg}" />
+                                <Border x:Name="MusicBar3" Width="3" Height="3" CornerRadius="1.5" Margin="0,0,2.5,0" VerticalAlignment="Bottom" Background="{DynamicResource ThemeFg}" />
+                                <Border x:Name="MusicBar4" Width="3" Height="3" CornerRadius="1.5" Margin="0" VerticalAlignment="Bottom" Background="{DynamicResource ThemeFg}" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="MusicControlsRow"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="Collapsed">
+                                <Button x:Name="MusicPrevBtn"
+                                        Style="{StaticResource BarItemButton}"
+                                        Width="20"
+                                        Height="20"
+                                        Padding="0"
+                                        PreviewMouseLeftButtonDown="MusicPrevBtn_MouseLeftDown"
+                                        ToolTip="Anterior">
+                                    <TextBlock Text="󰒮" FontSize="12" VerticalAlignment="Center" />
+                                </Button>
+                                <Button x:Name="MusicPlayPauseBtn"
+                                        Style="{StaticResource BarItemButton}"
+                                        Width="20"
+                                        Height="20"
+                                        Padding="0"
+                                        Margin="2,0,2,0"
+                                        PreviewMouseLeftButtonDown="MusicPlayPauseBtn_MouseLeftDown"
+                                        ToolTip="Reproducir / Pausar">
+                                    <TextBlock x:Name="MusicPlayPauseIcon" Text="󰐊" FontSize="12" VerticalAlignment="Center" />
+                                </Button>
+                                <Button x:Name="MusicNextBtn"
+                                        Style="{StaticResource BarItemButton}"
+                                        Width="20"
+                                        Height="20"
+                                        Padding="0"
+                                        PreviewMouseLeftButtonDown="MusicNextBtn_MouseLeftDown"
+                                        ToolTip="Siguiente">
+                                    <TextBlock Text="󰒭" FontSize="12" VerticalAlignment="Center" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Título con desplazamiento (marquee 116px) — clic abre MusicPopup -->
+                        <Border x:Name="MusicMarqueeClip"
+                                MaxWidth="116"
+                                Height="20"
+                                ClipToBounds="True"
+                                VerticalAlignment="Center"
+                                Background="Transparent"
+                                Cursor="Hand"
+                                PreviewMouseLeftButtonDown="MusicTitle_MouseLeftDown">
+                            <Canvas x:Name="MusicMarqueeCanvas" Height="20">
+                                <StackPanel x:Name="MusicMarqueeTrack"
+                                            Orientation="Horizontal"
+                                            Height="20">
+                                    <StackPanel.RenderTransform>
+                                        <TranslateTransform x:Name="MusicMarqueeTranslate" X="0" />
+                                    </StackPanel.RenderTransform>
+                                    <TextBlock x:Name="MusicPrimaryLabel"
+                                               FontFamily="{StaticResource OmarchyFont}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ThemeFg}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="MusicSecondaryLabel"
+                                               FontFamily="{StaticResource OmarchyFont}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ThemeFg}"
+                                               Margin="32,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Visibility="Collapsed" />
+                                </StackPanel>
+                            </Canvas>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
                 <!-- Subtle Omarchy separator -->
                 <Border Width="1"
                         Height="12"
@@ -139,6 +243,69 @@
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Stretch">
+
+                <!-- Módulo Pomodoro estilo omarchy-bar-pomodoro (clic izq: iniciar/pausar · clic der: reiniciar · 󰒓/medio: popup) -->
+                <Border x:Name="PomodoroModuleContainer"
+                        Background="Transparent"
+                        Padding="4,0,4,0"
+                        VerticalAlignment="Stretch"
+                        Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="PomodoroTimerArea"
+                                Background="Transparent"
+                                Padding="4,2,5,2"
+                                CornerRadius="4"
+                                Cursor="Hand"
+                                VerticalAlignment="Center"
+                                PreviewMouseLeftButtonDown="PomodoroTimerArea_MouseLeftDown"
+                                PreviewMouseRightButtonUp="PomodoroTimerArea_MouseRightUp"
+                                MouseDown="PomodoroTimerArea_MouseDown">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="PomodoroPhaseIcon"
+                                           Text="󰔟"
+                                           FontFamily="{StaticResource OmarchyFont}"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource ThemeFg}"
+                                           Opacity="0.72"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,5,0" />
+                                <TextBlock x:Name="PomodoroTimeText"
+                                           Text="25:00"
+                                           FontFamily="{StaticResource OmarchyFont}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ThemeFg}"
+                                           Opacity="0.82"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+
+                        <Button x:Name="PomodoroConfigBtn"
+                                Style="{StaticResource BarItemButton}"
+                                Width="18"
+                                Height="18"
+                                Padding="0"
+                                Margin="2,0,0,0"
+                                VerticalAlignment="Center"
+                                PreviewMouseLeftButtonDown="PomodoroConfigBtn_MouseLeftDown"
+                                ToolTip="Configurar Pomodoro">
+                            <TextBlock x:Name="PomodoroConfigIcon"
+                                       Text="󰒓"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource ThemeFg}"
+                                       Opacity="0.55"
+                                       VerticalAlignment="Center" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Separador del módulo Pomodoro -->
+                <Border x:Name="PomodoroSeparator"
+                        Width="1"
+                        Height="12"
+                        Margin="3,0,4,0"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource ThemeSurfaceHover}"
+                        Visibility="Collapsed" />
 
                 <!-- Tray expander (Omarchy group/tray-expander style) -->
                 <Button x:Name="TrayToggleButton"

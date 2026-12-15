@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Winmarchy.Models;
 using Winmarchy.Services;
@@ -53,6 +54,14 @@ namespace Winmarchy.Views
         private NetworkPopup _networkPopup;
         private BluetoothPopup _bluetoothPopup;
         private NotificationsPopup _notificationsPopup;
+        private MusicPopup _musicPopup;
+        private PomodoroPopup _pomodoroPopup;
+        private readonly DispatcherTimer _musicHideControlsTimer;
+        private readonly Border[] _musicBars;
+        private MusicState _lastMusicState = new MusicState();
+        private string _lastMarqueeLabel = string.Empty;
+        private bool _lastMarqueePlaying;
+        private bool _musicShowControls;
         private bool _metricsFetchInFlight;
         private bool _bgAppsFetchInFlight;
         private bool _fgAppsFetchInFlight;
@@ -76,6 +85,19 @@ namespace Winmarchy.Views
             _appBar.WindowFlashed += OnWindowFlashed;
             _appBar.WindowActivated += OnWindowActivated;
             _app.Notifications.Changed += OnNotificationsChanged;
+            if (_app.Music != null)
+            {
+                _app.Music.StateChanged += OnMusicStateChanged;
+                _app.Music.SpectrumUpdated += OnMusicSpectrumUpdated;
+            }
+            if (_app.Pomodoro != null)
+            {
+                _app.Pomodoro.StateChanged += OnPomodoroStateChanged;
+            }
+
+            _musicBars = new[] { MusicBar0, MusicBar1, MusicBar2, MusicBar3, MusicBar4 };
+            _musicHideControlsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+            _musicHideControlsTimer.Tick += MusicHideControlsTimer_Tick;
 
             _virtualDesktops = new VirtualDesktopService();
             _audio = new AudioService();
@@ -105,6 +127,8 @@ namespace Winmarchy.Views
             UpdateForegroundVisibility();
             UpdateTrayVisibility();
             UpdateNotificationsBadge();
+            RefreshMusicModule();
+            RefreshPomodoroModule();
 
             _fastTimer.Start();
             _slowTimer.Start();
@@ -127,7 +151,17 @@ namespace Winmarchy.Views
         {
             _fastTimer.Stop();
             _slowTimer.Stop();
+            _musicHideControlsTimer.Stop();
             _app.Notifications.Changed -= OnNotificationsChanged;
+            if (_app.Music != null)
+            {
+                _app.Music.StateChanged -= OnMusicStateChanged;
+                _app.Music.SpectrumUpdated -= OnMusicSpectrumUpdated;
+            }
+            if (_app.Pomodoro != null)
+            {
+                _app.Pomodoro.StateChanged -= OnPomodoroStateChanged;
+            }
             try { if (_calendarPopup != null) _calendarPopup.Close(); } catch { }
             try { if (_trayAppsPopup != null) _trayAppsPopup.Close(); } catch { }
             try { if (_foregroundAppsPopup != null) _foregroundAppsPopup.Close(); } catch { }
@@ -136,6 +170,8 @@ namespace Winmarchy.Views
             try { if (_networkPopup != null) _networkPopup.Close(); } catch { }
             try { if (_bluetoothPopup != null) _bluetoothPopup.Close(); } catch { }
             try { if (_notificationsPopup != null) _notificationsPopup.Close(); } catch { }
+            try { if (_musicPopup != null) _musicPopup.Close(); } catch { }
+            try { if (_pomodoroPopup != null) _pomodoroPopup.Close(); } catch { }
             _appBar.Dispose();
         }
 
@@ -148,6 +184,309 @@ namespace Winmarchy.Views
             UpdateAudio();
             UpdateSystemMetrics();
             UpdateNotificationsBadge();
+            RefreshMusicModule();
+            RefreshPomodoroModule();
+        }
+
+        // ===================== POMODORO MODULE (omarchy-bar-pomodoro port) =====================
+        public void RefreshPomodoroModule()
+        {
+            if (_isShuttingDown) return;
+            var state = (_app.Config.ShowPomodoroModule && _app.Pomodoro != null)
+                ? _app.Pomodoro.GetState()
+                : null;
+            ApplyPomodoroBarState(state);
+        }
+
+        private void OnPomodoroStateChanged(PomodoroState state)
+        {
+            if (_isShuttingDown) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_isShuttingDown) return;
+                ApplyPomodoroBarState(_app.Config.ShowPomodoroModule ? state : null);
+            }));
+        }
+
+        private void ApplyPomodoroBarState(PomodoroState state)
+        {
+            bool show = _app.Config.ShowPomodoroModule && state != null;
+            if (!show)
+            {
+                PomodoroModuleContainer.Visibility = Visibility.Collapsed;
+                PomodoroSeparator.Visibility = Visibility.Collapsed;
+                if (_pomodoroPopup != null)
+                {
+                    try { _pomodoroPopup.Close(); } catch { }
+                }
+                return;
+            }
+
+            PomodoroModuleContainer.Visibility = Visibility.Visible;
+            PomodoroSeparator.Visibility = Visibility.Visible;
+
+            var fg = (Brush)Application.Current.Resources["ThemeFg"];
+            var red = (Brush)Application.Current.Resources["ThemeRed"];
+
+            PomodoroPhaseIcon.Text = state.IsBreak ? "󰅶" : "󰔟";
+            PomodoroPhaseIcon.Foreground = (state.Running && !state.IsBreak) ? red : fg;
+            PomodoroPhaseIcon.Opacity = state.Running ? 1.0 : 0.72;
+
+            PomodoroTimeText.Text = state.FormattedTime;
+            PomodoroTimeText.Opacity = state.Running ? 1.0 : 0.82;
+            PomodoroTimerArea.ToolTip = state.TooltipText;
+            PomodoroConfigIcon.Opacity = _pomodoroPopup != null ? 1.0 : 0.55;
+        }
+
+        private void PomodoroTimerArea_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            if (_app.Pomodoro != null) _app.Pomodoro.ToggleRunning();
+        }
+
+        private void PomodoroTimerArea_MouseRightUp(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            if (_app.Pomodoro != null) _app.Pomodoro.ResetTimer();
+        }
+
+        private void PomodoroTimerArea_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Middle)
+            {
+                e.Handled = true;
+                TogglePomodoroPopup();
+            }
+        }
+
+        private void PomodoroConfigBtn_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            TogglePomodoroPopup();
+        }
+
+        private void TogglePomodoroPopup()
+        {
+            if (_app.Pomodoro == null || !_app.Config.ShowPomodoroModule) return;
+            TogglePopup(PomodoroModuleContainer, () =>
+            {
+                var p = new PomodoroPopup(_app.Pomodoro);
+                _pomodoroPopup = p;
+                PomodoroConfigIcon.Opacity = 1.0;
+                p.Closed += (s, args) =>
+                {
+                    if (_pomodoroPopup == p) _pomodoroPopup = null;
+                    PomodoroConfigIcon.Opacity = 0.55;
+                };
+                return p;
+            }, alignRight: true);
+        }
+
+        // ===================== MUSIC MODULE (omarchy-bar-music port) =====================
+        public void RefreshMusicModule()
+        {
+            if (_isShuttingDown) return;
+            var state = (_app.Config.ShowMusicModule && _app.Music != null)
+                ? _app.Music.GetState()
+                : new MusicState();
+            ApplyMusicBarState(state);
+        }
+
+        private void OnMusicStateChanged(MusicState state)
+        {
+            if (_isShuttingDown) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_isShuttingDown) return;
+                if (!_app.Config.ShowMusicModule)
+                {
+                    ApplyMusicBarState(new MusicState());
+                    return;
+                }
+                ApplyMusicBarState(state ?? new MusicState());
+            }));
+        }
+
+        private void OnMusicSpectrumUpdated(double[] levels20)
+        {
+            if (_isShuttingDown || !_app.Config.ShowMusicModule) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_isShuttingDown || MusicModuleContainer.Visibility != Visibility.Visible || _musicShowControls) return;
+                if (_lastMusicState == null || !_lastMusicState.IsPlaying) return;
+
+                double[] bars5 = AudioSpectrumService.CollapseTo5Bars(levels20);
+                for (int i = 0; i < 5; i++)
+                {
+                    if (_musicBars[i] != null)
+                    {
+                        _musicBars[i].Height = Math.Max(3.0, Math.Round(14.0 * bars5[i]));
+                    }
+                }
+            }), DispatcherPriority.Render);
+        }
+
+        private void ApplyMusicBarState(MusicState state)
+        {
+            if (state == null) state = new MusicState();
+            _lastMusicState = state;
+
+            bool show = _app.Config.ShowMusicModule && state.HasMedia;
+            if (!show)
+            {
+                MusicSeparator.Visibility = Visibility.Collapsed;
+                MusicModuleContainer.Visibility = Visibility.Collapsed;
+                _musicShowControls = false;
+                MusicVisualizerBox.Visibility = Visibility.Visible;
+                MusicControlsRow.Visibility = Visibility.Collapsed;
+                StopMusicMarquee();
+                _lastMarqueeLabel = string.Empty;
+                _lastMarqueePlaying = false;
+                if (_musicPopup != null)
+                {
+                    try { _musicPopup.Close(); } catch { }
+                }
+                return;
+            }
+
+            MusicSeparator.Visibility = Visibility.Visible;
+            MusicModuleContainer.Visibility = Visibility.Visible;
+            MusicModuleContainer.ToolTip = state.TooltipText;
+
+            MusicVisualizerBox.Opacity = state.IsPlaying ? 0.95 : 0.42;
+            if (!state.IsPlaying)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    if (_musicBars[i] != null) _musicBars[i].Height = 3.0;
+                }
+            }
+
+            MusicPlayPauseIcon.Text = state.IsPlaying ? "󰏤" : "󰐊";
+            MusicPrevBtn.IsEnabled = state.CanGoPrevious;
+            MusicPrevBtn.Opacity = state.CanGoPrevious ? 1.0 : 0.45;
+            MusicNextBtn.IsEnabled = state.CanGoNext;
+            MusicNextBtn.Opacity = state.CanGoNext ? 1.0 : 0.45;
+
+            string label = state.DisplayLabel;
+            if (string.IsNullOrEmpty(label))
+            {
+                MusicMarqueeClip.Visibility = Visibility.Collapsed;
+                StopMusicMarquee();
+                _lastMarqueeLabel = string.Empty;
+                _lastMarqueePlaying = false;
+                return;
+            }
+
+            MusicMarqueeClip.Visibility = Visibility.Visible;
+            double labelOpacity = state.IsPlaying ? 0.92 : 0.55;
+            MusicPrimaryLabel.Opacity = labelOpacity;
+            MusicSecondaryLabel.Opacity = labelOpacity;
+
+            if (!string.Equals(_lastMarqueeLabel, label, StringComparison.Ordinal) || _lastMarqueePlaying != state.IsPlaying)
+            {
+                _lastMarqueeLabel = label;
+                _lastMarqueePlaying = state.IsPlaying;
+                UpdateMusicMarquee(label, state.IsPlaying);
+            }
+        }
+
+        private void UpdateMusicMarquee(string label, bool isPlaying)
+        {
+            const double maxLabelWidth = 116.0;
+            const double marqueeGap = 32.0;
+
+            MusicPrimaryLabel.Text = label;
+            MusicSecondaryLabel.Text = label;
+            MusicPrimaryLabel.Measure(new Size(double.PositiveInfinity, 20.0));
+            double textWidth = Math.Ceiling(MusicPrimaryLabel.DesiredSize.Width);
+            if (textWidth <= 0) textWidth = 10.0;
+
+            MusicMarqueeClip.Width = Math.Min(maxLabelWidth, textWidth);
+            bool needsScroll = textWidth > maxLabelWidth;
+
+            StopMusicMarquee();
+            if (needsScroll && isPlaying)
+            {
+                MusicSecondaryLabel.Visibility = Visibility.Visible;
+                double distance = textWidth + marqueeGap;
+                double scrollMs = Math.Max(4500.0, Math.Round(distance * 30.0));
+
+                var anim = new DoubleAnimationUsingKeyFrames
+                {
+                    RepeatBehavior = RepeatBehavior.Forever
+                };
+                anim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+                anim.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1400))));
+                anim.KeyFrames.Add(new LinearDoubleKeyFrame(-distance, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1400 + scrollMs))));
+                MusicMarqueeTranslate.BeginAnimation(TranslateTransform.XProperty, anim);
+            }
+            else
+            {
+                MusicSecondaryLabel.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void StopMusicMarquee()
+        {
+            MusicMarqueeTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+            MusicMarqueeTranslate.X = 0.0;
+        }
+
+        private void MusicModule_MouseEnter(object sender, MouseEventArgs e)
+        {
+            _musicHideControlsTimer.Stop();
+            _musicShowControls = true;
+            MusicVisualizerBox.Visibility = Visibility.Collapsed;
+            MusicControlsRow.Visibility = Visibility.Visible;
+        }
+
+        private void MusicModule_MouseLeave(object sender, MouseEventArgs e)
+        {
+            _musicHideControlsTimer.Stop();
+            _musicHideControlsTimer.Start();
+        }
+
+        private void MusicHideControlsTimer_Tick(object sender, EventArgs e)
+        {
+            _musicHideControlsTimer.Stop();
+            if (!MusicModuleContainer.IsMouseOver)
+            {
+                _musicShowControls = false;
+                MusicControlsRow.Visibility = Visibility.Collapsed;
+                MusicVisualizerBox.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void MusicPrevBtn_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            if (_app.Music != null) _app.Music.TriggerPrevious();
+        }
+
+        private void MusicPlayPauseBtn_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            if (_app.Music != null) _app.Music.TriggerPlayPause();
+        }
+
+        private void MusicNextBtn_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            if (_app.Music != null) _app.Music.TriggerNext();
+        }
+
+        private void MusicTitle_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            if (_app.Music == null || !_app.Config.ShowMusicModule) return;
+            TogglePopup(MusicModuleContainer, () =>
+            {
+                var p = new MusicPopup(_app.Music, _audio, UpdateAudio);
+                _musicPopup = p;
+                p.Closed += (s, args) => { if (_musicPopup == p) _musicPopup = null; };
+                return p;
+            }, alignRight: false);
         }
 
         private void OnWindowFlashed(IntPtr hwnd)
@@ -247,6 +586,8 @@ namespace Winmarchy.Views
                    _networkPopup != null ||
                    _bluetoothPopup != null ||
                    _notificationsPopup != null ||
+                   _musicPopup != null ||
+                   _pomodoroPopup != null ||
                    _calendarPopup != null;
         }
 
@@ -1060,6 +1401,15 @@ namespace Winmarchy.Views
 
             // Widgets submenu
             var widgetsMenu = new MenuItem { Header = "Módulos visibles" };
+            widgetsMenu.Items.Add(CreateToggleItem("Mostrar reproductor de música", _app.Config.ShowMusicModule, v =>
+            {
+                _app.SetMusicModuleEnabled(v);
+            }));
+            widgetsMenu.Items.Add(CreateToggleItem("Mostrar temporizador Pomodoro", _app.Config.ShowPomodoroModule, v =>
+            {
+                _app.SetPomodoroModuleEnabled(v);
+            }));
+            widgetsMenu.Items.Add(new Separator());
             widgetsMenu.Items.Add(CreateToggleItem("Mostrar segundos en reloj", _app.Config.ShowClockSeconds, v =>
             {
                 _app.Config.ShowClockSeconds = v;

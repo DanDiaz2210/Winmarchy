@@ -40,6 +40,8 @@
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Runtime" />
+    <Reference Include="System.Runtime.InteropServices.WindowsRuntime" />
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
@@ -48,6 +50,14 @@
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
+    <Reference Include="Windows.Foundation">
+      <HintPath>$(windir)\System32\WinMetadata\Windows.Foundation.winmd</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Windows.Media">
+      <HintPath>$(windir)\System32\WinMetadata\Windows.Media.winmd</HintPath>
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml">
@@ -90,6 +100,14 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\MusicPopup.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\PomodoroPopup.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\ActiveBorderWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -124,6 +142,12 @@
     <Compile Include="Views\NotificationsPopup.xaml.cs">
       <DependentUpon>NotificationsPopup.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\MusicPopup.xaml.cs">
+      <DependentUpon>MusicPopup.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\PomodoroPopup.xaml.cs">
+      <DependentUpon>PomodoroPopup.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\ActiveBorderWindow.xaml.cs">
       <DependentUpon>ActiveBorderWindow.xaml</DependentUpon>
     </Compile>
@@ -133,6 +157,9 @@
     <Compile Include="Services\AppBarManager.cs" />
     <Compile Include="Services\VirtualDesktopService.cs" />
     <Compile Include="Services\AudioService.cs" />
+    <Compile Include="Services\AudioSpectrumService.cs" />
+    <Compile Include="Services\MusicService.cs" />
+    <Compile Include="Services\PomodoroService.cs" />
     <Compile Include="Services\SystemMetricsService.cs" />
     <Compile Include="Services\BackgroundAppsService.cs" />
     <Compile Include="Services\InstalledAppsService.cs" />

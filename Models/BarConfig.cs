@@ -40,6 +40,21 @@ namespace Winmarchy.Models
         public bool ShowVolumePercent { get; set; }
 
         [DataMember]
+        public bool ShowMusicModule { get; set; }
+
+        [DataMember]
+        public bool ShowPomodoroModule { get; set; }
+
+        [DataMember]
+        public int PomodoroFocusMinutes { get; set; }
+
+        [DataMember]
+        public int PomodoroBreakMinutes { get; set; }
+
+        [DataMember]
+        public bool PomodoroAutoStart { get; set; }
+
+        [DataMember]
         public bool ExpandBackgroundApps { get; set; }
 
         [DataMember]
@@ -90,6 +105,11 @@ namespace Winmarchy.Models
             ShowCpuPercent = false;
             ShowBatteryPercent = true;
             ShowVolumePercent = false;
+            ShowMusicModule = true;
+            ShowPomodoroModule = true;
+            PomodoroFocusMinutes = 25;
+            PomodoroBreakMinutes = 5;
+            PomodoroAutoStart = true;
             ExpandBackgroundApps = false;
             ExpandForegroundApps = false;
             CaptureTaskbarFlashes = true;
@@ -158,8 +178,11 @@ namespace Winmarchy.Models
                             if (cfg.MaxInlineApps < 1 || cfg.MaxInlineApps > 15) cfg.MaxInlineApps = 6;
                             if (cfg.Opacity < 0.5 || cfg.Opacity > 1.0) cfg.Opacity = 1.0;
 
+                            if (cfg.PomodoroFocusMinutes < 1 || cfg.PomodoroFocusMinutes > 180) cfg.PomodoroFocusMinutes = 25;
+                            if (cfg.PomodoroBreakMinutes < 1 || cfg.PomodoroBreakMinutes > 60) cfg.PomodoroBreakMinutes = 5;
+
                             // Migrate older config files cleanly
-                            if (cfg.ConfigVersion < 3)
+                            if (cfg.ConfigVersion < 5)
                             {
                                 if (cfg.ConfigVersion < 2)
                                 {
@@ -168,8 +191,16 @@ namespace Winmarchy.Models
                                     cfg.CaptureTaskbarFlashes = true;
                                     cfg.HideWindowsTaskbar = true;
                                 }
-                                cfg.ShowActiveWindowBorder = true;
-                                cfg.ConfigVersion = 3;
+                                if (cfg.ConfigVersion < 3)
+                                {
+                                    cfg.ShowActiveWindowBorder = true;
+                                }
+                                if (cfg.ConfigVersion < 4)
+                                {
+                                    cfg.ShowMusicModule = true;
+                                }
+                                cfg.ShowPomodoroModule = true;
+                                cfg.ConfigVersion = 5;
                                 cfg.Save();
                             }
 
@@ -183,7 +214,7 @@ namespace Winmarchy.Models
                 // Fall back to defaults on corrupted config
             }
 
-            var defaults = new BarConfig { ConfigVersion = 3 };
+            var defaults = new BarConfig { ConfigVersion = 5 };
             defaults.Save();
             return defaults;
         }
