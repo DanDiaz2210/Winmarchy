@@ -40,6 +40,9 @@ namespace Winmarchy.Models
         public bool ShowVolumePercent { get; set; }
 
         [DataMember]
+        public bool ShowBluetoothBatteryPercent { get; set; }
+
+        [DataMember]
         public bool ShowMusicModule { get; set; }
 
         [DataMember]
@@ -105,6 +108,7 @@ namespace Winmarchy.Models
             ShowCpuPercent = false;
             ShowBatteryPercent = true;
             ShowVolumePercent = false;
+            ShowBluetoothBatteryPercent = true;
             ShowMusicModule = true;
             ShowPomodoroModule = true;
             PomodoroFocusMinutes = 25;

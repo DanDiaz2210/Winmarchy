@@ -66,6 +66,8 @@ namespace Winmarchy.Views
         private bool _bgAppsFetchInFlight;
         private bool _fgAppsFetchInFlight;
         private bool _audioFetchInFlight;
+        private bool _btFetchInFlight;
+        private DateTime _lastBluetoothCheckUtc = DateTime.MinValue;
         private IntPtr _ownHwnd;
         private bool _isShuttingDown;
 
@@ -121,6 +123,7 @@ namespace Winmarchy.Views
             UpdateClock();
             UpdateWorkspaces(force: true);
             UpdateAudio();
+            UpdateBluetooth(force: true);
             UpdateSystemMetrics();
             UpdateForegroundApps(force: true);
             UpdateBackgroundApps(force: true);
@@ -182,6 +185,7 @@ namespace Winmarchy.Views
             UpdateForegroundApps(force: true);
             UpdateBackgroundApps(force: true);
             UpdateAudio();
+            UpdateBluetooth(force: true);
             UpdateSystemMetrics();
             UpdateNotificationsBadge();
             RefreshMusicModule();
@@ -616,6 +620,7 @@ namespace Winmarchy.Views
 
             if (IsAnyPopupOpen()) return;
             UpdateSystemMetrics();
+            UpdateBluetooth(force: false);
             UpdateBackgroundApps(force: false);
             _app.Notifications.SyncFromForegroundApps(_lastForegroundApps, _app.Config.CaptureTaskbarFlashes);
         }
@@ -1088,6 +1093,100 @@ namespace Winmarchy.Views
             e.Handled = true;
         }
 
+        // ===================== BLUETOOTH BATTERY =====================
+        private void UpdateBluetooth(bool force)
+        {
+            if (_btFetchInFlight) return;
+            if (!force && (DateTime.UtcNow - _lastBluetoothCheckUtc).TotalSeconds < 12.0) return;
+
+            _btFetchInFlight = true;
+            _lastBluetoothCheckUtc = DateTime.UtcNow;
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    var snap = _bluetooth.GetSnapshot();
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!_isShuttingDown)
+                        {
+                            ApplyBluetoothUi(snap);
+                        }
+                    }));
+                }
+                catch { }
+                finally
+                {
+                    _btFetchInFlight = false;
+                }
+            });
+        }
+
+        private void ApplyBluetoothUi(BluetoothSnapshot snap)
+        {
+            var fgBrush = (Brush)Application.Current.Resources["ThemeFg"];
+            var accentBrush = (Brush)Application.Current.Resources["ThemeAccent"];
+            var yellowBrush = (Brush)Application.Current.Resources["ThemeYellow"];
+            var redBrush = (Brush)Application.Current.Resources["ThemeRed"];
+            var mutedBrush = (Brush)Application.Current.Resources["ThemeMuted"];
+
+            if (snap == null || !snap.HasRadio)
+            {
+                BluetoothIcon.Text = "󰂲";
+                BluetoothIcon.FontSize = 12;
+                BluetoothIcon.Foreground = mutedBrush;
+                BluetoothBatteryLabel.Visibility = Visibility.Collapsed;
+                BluetoothButton.ToolTip = "Bluetooth desactivado (clic para abrir dispositivos)";
+                return;
+            }
+
+            var connected = snap.Devices.Where(d => d.IsConnected).ToList();
+            if (connected.Count == 0)
+            {
+                BluetoothIcon.Text = "󰂯";
+                BluetoothIcon.FontSize = 12;
+                BluetoothIcon.Foreground = fgBrush;
+                BluetoothBatteryLabel.Visibility = Visibility.Collapsed;
+                BluetoothButton.ToolTip = "Bluetooth (clic para abrir dispositivos)";
+                return;
+            }
+
+            // Prefer connected audio devices (headphones/speakers) with reported battery for the bar label
+            var primaryBat = connected.FirstOrDefault(d => d.IsAudioDevice && d.BatteryPercent.HasValue)
+                             ?? connected.FirstOrDefault(d => d.BatteryPercent.HasValue);
+
+            var tipLines = new List<string> { "Bluetooth conectado:" };
+            foreach (var d in connected)
+            {
+                tipLines.Add(d.BatteryPercent.HasValue
+                    ? string.Format("• {0}: {1}%", d.Name, d.BatteryPercent.Value)
+                    : string.Format("• {0}", d.Name));
+            }
+            tipLines.Add("Clic para abrir dispositivos");
+            BluetoothButton.ToolTip = string.Join("\n", tipLines);
+
+            if (primaryBat != null && primaryBat.BatteryPercent.HasValue && _app.Config.ShowBluetoothBatteryPercent)
+            {
+                int pct = primaryBat.BatteryPercent.Value;
+                Brush brush = pct <= 15 ? redBrush : (pct <= 30 ? yellowBrush : fgBrush);
+
+                BluetoothIcon.Text = !string.IsNullOrEmpty(primaryBat.IconGlyph) ? primaryBat.IconGlyph : "󰂯";
+                BluetoothIcon.FontSize = 13;
+                BluetoothIcon.Foreground = brush;
+                BluetoothBatteryLabel.Text = pct + "%";
+                BluetoothBatteryLabel.Foreground = brush;
+                BluetoothBatteryLabel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                BluetoothIcon.Text = "󰂯";
+                BluetoothIcon.FontSize = 12;
+                BluetoothIcon.Foreground = accentBrush;
+                BluetoothBatteryLabel.Visibility = Visibility.Collapsed;
+            }
+        }
+
         // ===================== SYSTEM METRICS =====================
         private void UpdateSystemMetrics()
         {
@@ -1232,9 +1331,13 @@ namespace Winmarchy.Views
             e.Handled = true;
             TogglePopup(BluetoothButton, () =>
             {
-                var p = new BluetoothPopup(_bluetooth);
+                var p = new BluetoothPopup(_bluetooth, () => UpdateBluetooth(force: true));
                 _bluetoothPopup = p;
-                p.Closed += (s, args) => { if (_bluetoothPopup == p) _bluetoothPopup = null; };
+                p.Closed += (s, args) =>
+                {
+                    if (_bluetoothPopup == p) _bluetoothPopup = null;
+                    UpdateBluetooth(force: true);
+                };
                 return p;
             }, alignRight: true);
         }
@@ -1433,6 +1536,12 @@ namespace Winmarchy.Views
                 _app.Config.ShowBatteryPercent = v;
                 _app.Config.Save();
                 UpdateSystemMetrics();
+            }));
+            widgetsMenu.Items.Add(CreateToggleItem("Mostrar % de batería Bluetooth", _app.Config.ShowBluetoothBatteryPercent, v =>
+            {
+                _app.Config.ShowBluetoothBatteryPercent = v;
+                _app.Config.Save();
+                UpdateBluetooth(force: true);
             }));
             menu.Items.Add(widgetsMenu);
 

@@ -4,6 +4,15 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-15
+
+### Añadido
+- **Indicador de batería de audífonos y dispositivos Bluetooth**:
+  - Lectura nativa del porcentaje de batería de dispositivos Bluetooth clásicos (HFP) y BLE mediante `DEVPKEY_Bluetooth_Battery` (`setupapi.dll`), vinculando por dirección MAC y `ContainerId` únicamente para dispositivos conectados actualmente.
+  - **Indicador en la barra superior**: muestra automáticamente el icono de los audífonos/dispositivo y el porcentaje restante (ej. `󰋋 60%`) con colores de alerta (`≤30%` amarillo, `≤15%` rojo) y tooltip detallado con todos los dispositivos conectados.
+  - **Popup de Bluetooth (`BluetoothPopup`)**: muestra el icono de batería y porcentaje exacto con código de color en cada dispositivo conectado que lo reporte.
+  - **Toggle en *Módulos visibles***: nueva opción **«Mostrar % de batería Bluetooth»** (`ShowBluetoothBatteryPercent` en `config.json`) junto a volumen, CPU y batería del equipo.
+
 ## [1.1.1] - 2026-12-15
 
 ### Corregido

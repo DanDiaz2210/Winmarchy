@@ -33,7 +33,7 @@
 | :--- | :--- |
 | **Izquierda** | **Menú Inicio propio (`󰖳`)** con buscador instantáneo, apps instaladas, accesos rápidos y controles de energía (sin abrir la barra inferior de Windows). **Espacios de trabajo** nativos de Windows 11 (`Win+Tab`) con clic, rueda del ratón, `+` y `󰕮`. **Módulo de música opcional** estilo `omarchy-bar-music` (visualizador de 5 barras en tiempo real, controles en hover, marquee de título/artista y popup con VU meter de 20 barras, barra de progreso, salto `±5s` y volumen). **Apps en primer plano** agrupadas por aplicación (acordeón tipo `Excel [3] ▸` para elegir archivo exacto o cerrarlo con `×`, en orden fijo por apertura). |
 | **Centro** | **Fecha con año y hora** (`Lun 14 Dic 2026  17:30`) + **Calendario oscuro interactivo** al hacer clic. |
-| **Derecha** | **Temporizador Pomodoro opcional** estilo `omarchy-bar-pomodoro` (clic izq: iniciar/pausar, clic der: reiniciar, `󰒓`/medio: popup con presets `25/5`, `30/5`, `45/10`, `50/10`, duraciones ajustables y notificaciones). **Apps en segundo plano / bandeja** (comprimible + popover y acceso `Win+B`). **Notificaciones (`󰂚`)** capturadas de Teams, Outlook, Slack, Discord, WhatsApp y Telegram. **Bluetooth (`󰂯`)**, **Red / Wi-Fi (`󰤨`)** con escaneo y conexión directa, **Audio (`󰕾`)** con volumen de salida/micrófono y selector de dispositivos, **CPU / RAM (`󰍛`)** (abre Administrador de tareas directo en **Rendimiento**), **Batería** y **Menú de temas (`󰏘`)**. |
+| **Derecha** | **Temporizador Pomodoro opcional** estilo `omarchy-bar-pomodoro` (clic izq: iniciar/pausar, clic der: reiniciar, `󰒓`/medio: popup con presets `25/5`, `30/5`, `45/10`, `50/10`, duraciones ajustables y notificaciones). **Apps en segundo plano / bandeja** (comprimible + popover y acceso `Win+B`). **Notificaciones (`󰂚`)** capturadas de Teams, Outlook, Slack, Discord, WhatsApp y Telegram. **Bluetooth (`󰂯`)** con porcentaje de batería en vivo de audífonos y dispositivos conectados (configurable en *Módulos visibles*), **Red / Wi-Fi (`󰤨`)** con escaneo y conexión directa, **Audio (`󰕾`)** con volumen de salida/micrófono y selector de dispositivos, **CPU / RAM (`󰍛`)** (abre Administrador de tareas directo en **Rendimiento**), **Batería** y **Menú de temas (`󰏘`)**. |
 
 ### Borde activo estilo Hyprland y sincronización de temas
 - **Borde activo de `2px`**: dibujado de forma nativa por Winmarchy (`SetWinEventHook` + `DWMWA_EXTENDED_FRAME_BOUNDS`) en el color acento del tema activo, sin alterar los encabezados de apps clásicas (`mRemoteNG`, `SAP`, `7-Zip`) ni los márgenes de navegadores sin marco (`Zen Browser`).
@@ -131,7 +131,7 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 │   ├── MusicService.cs                     # Detección y control universal multimedia vía SMTC nativo de Windows 11
 │   ├── PomodoroService.cs                  # Motor compartido de Pomodoro con persistencia y notificaciones nativas
 │   ├── NetworkService.cs                   # Escaneo y conexión Wi-Fi vía wlanapi.dll
-│   ├── BluetoothService.cs                 # BluetoothAPIs.dll
+│   ├── BluetoothService.cs                 # BluetoothAPIs.dll + lectura de batería PnP (DEVPKEY_Bluetooth_Battery)
 │   ├── NotificationService.cs              # Captura HSHELL_FLASH y contadores (N) de Teams/apps
 │   ├── SystemMetricsService.cs             # CPU, RAM, Batería y Red
 │   ├── SmoothScrollHelper.cs               # Scroll suave sincronizado con VSync

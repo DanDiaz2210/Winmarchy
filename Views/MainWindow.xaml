@@ -367,16 +367,26 @@
                         VerticalAlignment="Center"
                         Background="{DynamicResource ThemeSurfaceHover}" />
 
-                <!-- Bluetooth -->
+                <!-- Bluetooth (muestra batería de audífonos/dispositivos conectados si está disponible) -->
                 <Button x:Name="BluetoothButton"
                         Style="{StaticResource BarItemButton}"
                         Padding="6,0"
                         PreviewMouseLeftButtonDown="BluetoothButton_MouseLeftDown"
                         ToolTip="Bluetooth (clic para abrir dispositivos)">
-                    <TextBlock Text="󰂯"
-                               FontSize="12"
-                               Foreground="{DynamicResource ThemeFg}"
-                               VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="BluetoothIcon"
+                                   Text="󰂯"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="BluetoothBatteryLabel"
+                                   Text=""
+                                   FontSize="11"
+                                   Margin="4,0,0,0"
+                                   Foreground="{DynamicResource ThemeFg}"
+                                   VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
                 </Button>
 
                 <!-- Network / Wi-Fi -->

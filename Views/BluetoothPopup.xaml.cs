@@ -13,11 +13,13 @@ namespace Winmarchy.Views
     public partial class BluetoothPopup : Window
     {
         private readonly BluetoothService _btService;
+        private readonly Action _onChanged;
 
-        public BluetoothPopup(BluetoothService btService)
+        public BluetoothPopup(BluetoothService btService, Action onChanged = null)
         {
             InitializeComponent();
             _btService = btService;
+            _onChanged = onChanged;
             RefreshDevices();
         }
 
@@ -29,6 +31,8 @@ namespace Winmarchy.Views
             var fg = (Brush)Application.Current.Resources["ThemeFg"];
             var accent = (Brush)Application.Current.Resources["ThemeAccent"];
             var green = (Brush)Application.Current.Resources["ThemeGreen"];
+            var yellow = (Brush)Application.Current.Resources["ThemeYellow"];
+            var red = (Brush)Application.Current.Resources["ThemeRed"];
             var muted = (Brush)Application.Current.Resources["ThemeMuted"];
             var btnStyle = (Style)Application.Current.Resources["BarItemButton"];
 
@@ -96,20 +100,77 @@ namespace Winmarchy.Views
                 });
                 Grid.SetColumn(infoPanel, 1);
 
-                var state = new TextBlock
+                FrameworkElement rightElement;
+                if (dev.IsConnected && dev.BatteryPercent.HasValue)
                 {
-                    Text = dev.IsConnected ? "● conectado" : "emparejado",
-                    FontFamily = font,
-                    FontSize = 10,
-                    Foreground = dev.IsConnected ? green : muted,
-                    Margin = new Thickness(6, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                Grid.SetColumn(state, 2);
+                    int pct = dev.BatteryPercent.Value;
+                    Brush batBrush = pct <= 20 ? red : (pct <= 40 ? yellow : green);
+
+                    var batRow = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    batRow.Children.Add(new TextBlock
+                    {
+                        Text = BluetoothService.GetBatteryGlyph(pct),
+                        FontFamily = font,
+                        FontSize = 11,
+                        Foreground = batBrush,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(0, 0, 3, 0)
+                    });
+                    batRow.Children.Add(new TextBlock
+                    {
+                        Text = pct + "%",
+                        FontFamily = font,
+                        FontSize = 11,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = batBrush,
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+
+                    var rightStack = new StackPanel
+                    {
+                        Margin = new Thickness(6, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        HorizontalAlignment = HorizontalAlignment.Right
+                    };
+                    rightStack.Children.Add(batRow);
+                    rightStack.Children.Add(new TextBlock
+                    {
+                        Text = "● conectado",
+                        FontFamily = font,
+                        FontSize = 9.5,
+                        Foreground = green,
+                        HorizontalAlignment = HorizontalAlignment.Right
+                    });
+                    rightElement = rightStack;
+                }
+                else
+                {
+                    rightElement = new TextBlock
+                    {
+                        Text = dev.IsConnected ? "● conectado" : "emparejado",
+                        FontFamily = font,
+                        FontSize = 10,
+                        Foreground = dev.IsConnected ? green : muted,
+                        Margin = new Thickness(6, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                }
+                Grid.SetColumn(rightElement, 2);
 
                 row.Children.Add(icon);
                 row.Children.Add(infoPanel);
-                row.Children.Add(state);
+                row.Children.Add(rightElement);
+
+                string tooltip = dev.IsConnected
+                    ? (dev.BatteryPercent.HasValue
+                        ? string.Format("Batería: {0}% · Clic para desconectar audio/HID", dev.BatteryPercent.Value)
+                        : "Clic para desconectar audio/HID")
+                    : "Clic para intentar conectar";
 
                 var btn = new Button
                 {
@@ -117,7 +178,7 @@ namespace Winmarchy.Views
                     Content = row,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
                     Padding = new Thickness(6, 5, 6, 5),
-                    ToolTip = dev.IsConnected ? "Clic para desconectar audio/HID" : "Clic para intentar conectar"
+                    ToolTip = tooltip
                 };
                 btn.Click += (s, e) => OnDeviceClicked(captured);
                 DevicesListPanel.Children.Add(btn);
@@ -138,6 +199,7 @@ namespace Winmarchy.Views
                     ActionStatusText.Text = ok ? "" : "Dispositivo BLE/sistema: usa 'Emparejar o gestionar'";
                     ActionStatusText.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
                     RefreshDevices();
+                    if (_onChanged != null) _onChanged();
                 }));
             });
         }
@@ -146,6 +208,7 @@ namespace Winmarchy.Views
         {
             ActionStatusText.Visibility = Visibility.Collapsed;
             RefreshDevices();
+            if (_onChanged != null) _onChanged();
         }
 
         private void OpenBluetoothSettings_Click(object sender, RoutedEventArgs e)
