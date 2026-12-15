@@ -6,9 +6,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using OmarchyBar.Services;
+using Winmarchy.Services;
 
-namespace OmarchyBar
+namespace Winmarchy.Views
 {
     public partial class StartMenuPopup : Window
     {

@@ -1,12 +1,12 @@
 ﻿# ==============================================================================
-# Omarchy Shell Profile for PowerShell 7 & Windows PowerShell (One Dark Pro)
-# Se carga automáticamente desde tu $PROFILE al aplicar OmarchyTheme.
+# Winmarchy Shell Profile for PowerShell 7 & Windows PowerShell (One Dark Pro)
+# Se carga automáticamente desde tu $PROFILE al aplicar el tema de Winmarchy.
 # ==============================================================================
 
 $esc = [char]27
 
-# 1. Prompt minimalista estilo Omarchy usando oh-my-posh (sincronizado con OmarchyBar)
-$ompConfig = Join-Path $env:APPDATA "OmarchyBar\omarchy.omp.json"
+# 1. Prompt minimalista estilo Omarchy usando oh-my-posh (sincronizado con Winmarchy)
+$ompConfig = Join-Path $env:APPDATA "Winmarchy\winmarchy.omp.json"
 $ompCmd = Get-Command oh-my-posh -ErrorAction SilentlyContinue
 if ($ompCmd -and (Test-Path $ompConfig)) {
     try {
@@ -44,8 +44,8 @@ if (Get-Module -ListAvailable -Name PSReadLine) {
     } catch { }
 }
 
-# 3. Comando omarchy-fetch (resumen minimalista del sistema)
-function global:omarchy-fetch {
+# 3. Comando winmarchy-fetch (resumen minimalista del sistema)
+function global:winmarchy-fetch {
     $e = [char]27
     $accent = "$e[38;2;97;175;239m"
     $cyan   = "$e[38;2;86;182;194m"
@@ -65,7 +65,7 @@ function global:omarchy-fetch {
     $upStr    = "{0}d {1}h {2}m" -f $uptime.Days, $uptime.Hours, $uptime.Minutes
 
     $themeName = "One Dark Pro"
-    $cfgPath = Join-Path $env:APPDATA "OmarchyBar\config.json"
+    $cfgPath = Join-Path $env:APPDATA "Winmarchy\config.json"
     if (Test-Path $cfgPath) {
         try {
             $c = Get-Content $cfgPath -Raw | ConvertFrom-Json
@@ -78,7 +78,7 @@ function global:omarchy-fetch {
     Write-Host "  $accent     /  \     $reset  $muted------------------------$reset"
     Write-Host "  $accent    / /\ \    $reset  $cyan OS     $reset $fg Windows 11 ($($os.Version))$reset"
     Write-Host "  $accent   / /__\ \   $reset  $cyan Shell  $reset $fg PowerShell $($PSVersionTable.PSVersion)$reset"
-    Write-Host "  $accent  /________\  $reset  $cyan Theme  $reset $green $themeName (OmarchyBar)$reset"
+    Write-Host "  $accent  /________\  $reset  $cyan Theme  $reset $green $themeName (Winmarchy)$reset"
     Write-Host "  $cyan  ‾‾‾‾‾‾‾‾‾‾  $reset  $cyan Uptime $reset $fg $upStr$reset"
     Write-Host "                $cyan RAM    $reset $fg $memUsed / $memTotal GB$reset"
     if ($cpu) {
@@ -87,7 +87,9 @@ function global:omarchy-fetch {
     Write-Host ""
 }
 
-Set-Alias -Name ofetch -Value omarchy-fetch -Scope Global -ErrorAction SilentlyContinue
+Set-Alias -Name wfetch -Value winmarchy-fetch -Scope Global -ErrorAction SilentlyContinue
+Set-Alias -Name omarchy-fetch -Value winmarchy-fetch -Scope Global -ErrorAction SilentlyContinue
+Set-Alias -Name ofetch -Value winmarchy-fetch -Scope Global -ErrorAction SilentlyContinue
 
 # 4. Atajos prácticos estilo Linux
 function global:ll { Get-ChildItem -Force @args }

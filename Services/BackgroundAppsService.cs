@@ -9,7 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public class RunningAppInfo
     {
@@ -27,8 +27,8 @@ namespace OmarchyBar.Services
 
     /// <summary>
     /// Discovers both:
-    /// 1) Foreground open windows (for the left-side OmarchyBar switcher/dropdown), and
-    /// 2) Background / system-tray apps (for the right-side OmarchyBar tray strip/dropdown).
+    /// 1) Foreground open windows (for the left-side Winmarchy switcher/dropdown), and
+    /// 2) Background / system-tray apps (for the right-side Winmarchy tray strip/dropdown).
     /// </summary>
     public class BackgroundAppsService
     {

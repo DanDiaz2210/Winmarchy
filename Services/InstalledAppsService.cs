@@ -11,7 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public class InstalledAppItem
     {
@@ -23,7 +23,7 @@ namespace OmarchyBar.Services
 
     /// <summary>
     /// Scans Windows Start Menu shortcuts (All Users + Current User) and caches app icons
-    /// for OmarchyBar's built-in Start Menu / App Launcher without ever invoking the Windows taskbar.
+    /// for Winmarchy's built-in Start Menu / App Launcher without ever invoking the Windows taskbar.
     /// </summary>
     public class InstalledAppsService
     {

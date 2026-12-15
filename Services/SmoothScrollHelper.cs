@@ -5,7 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     /// <summary>
     /// Rock-solid 120fps hardware-paced smooth scrolling for WPF ScrollViewers.

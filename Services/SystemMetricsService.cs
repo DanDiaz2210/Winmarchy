@@ -3,7 +3,7 @@ using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public struct SystemMetrics
     {

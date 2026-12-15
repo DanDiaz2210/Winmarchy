@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public class BluetoothDeviceItem
     {
@@ -30,7 +30,7 @@ namespace OmarchyBar.Services
 
     /// <summary>
     /// Native Windows Bluetooth reader & audio/HID toggle via BluetoothAPIs.dll.
-    /// Keeps all Bluetooth UI inside OmarchyBar's top popup without triggering the bottom taskbar.
+    /// Keeps all Bluetooth UI inside Winmarchy's top popup without triggering the bottom taskbar.
     /// </summary>
     public class BluetoothService
     {

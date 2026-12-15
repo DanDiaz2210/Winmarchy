@@ -25,11 +25,11 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 ## Cómo agregar un nuevo tema de Omarchy
 
 1. Añade una nueva entrada `ThemePalette` en `Models/ThemePalette.cs` con su `Id`, `Name` y paleta hexadecimal completa (`Background`, `Surface`, `SurfaceHover`, `Border`, `Foreground`, `Muted`, `Accent`, `Green`, `Yellow`, `Red`, `Purple`, `Cyan`).
-2. Agrega el mismo `(id, nombre)` al arreglo `Themes` en `Installer/OmarchySetup.cs`.
+2. Agrega el mismo `(id, nombre)` al arreglo `Themes` en `Installer/WinmarchySetup.cs`.
 3. Recompila con `.\build-installer.ps1` y verifica que sincronice correctamente barra, borde activo, Windows Terminal, Alacritty y `oh-my-posh`.
 
 ## Reglas para Pull Requests
 
 - Mantén el proyecto **100% en espacio de usuario** (sin requerir permisos de administrador ni parchar DLLs de `System32`).
-- Todo cambio que modifique ajustes del sistema (`HKCU`, `settings.json`, perfiles) debe respaldarse en `ThemeSyncService.EnsureOriginalBackup()` y revertirse limpiamente en `UninstallOmarchy.cs`.
+- Todo cambio que modifique ajustes del sistema (`HKCU`, `settings.json`, perfiles) debe respaldarse en `ThemeSyncService.EnsureOriginalBackup()` y revertirse limpiamente en `Installer/UninstallWinmarchy.cs`.
 - No subas binarios compilados (`bin/`, `obj/`, `dist/`) ni archivos multimedia personales.

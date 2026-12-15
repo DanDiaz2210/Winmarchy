@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Media;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public class AppNotificationItem
     {
@@ -22,7 +22,7 @@ namespace OmarchyBar.Services
 
     /// <summary>
     /// Captures taskbar attention/flash alerts (e.g. Microsoft Teams, Slack, Outlook) via
-    /// Win32 RegisterShellHookWindow (HSHELL_FLASH), displays them inside OmarchyBar, and
+    /// Win32 RegisterShellHookWindow (HSHELL_FLASH), displays them inside Winmarchy, and
     /// immediately calls FlashWindowEx(FLASHW_STOP) so Windows 11's auto-hide taskbar
     /// doesn't stay stuck open!
     /// </summary>
@@ -53,7 +53,7 @@ namespace OmarchyBar.Services
 
         /// <summary>
         /// Syncs unread badge counts like "(1) Chat | Microsoft Teams" from open foreground windows
-        /// so alerts appear in OmarchyBar even if they arrived before OmarchyBar started or without HSHELL_FLASH.
+        /// so alerts appear in Winmarchy even if they arrived before Winmarchy started or without HSHELL_FLASH.
         /// </summary>
         public void SyncFromForegroundApps(List<RunningAppInfo> fgApps, bool suppressTaskbarFlash)
         {

@@ -18,7 +18,7 @@ if (Test-Path $exe) {
     } catch { }
 }
 
-$project = Join-Path $PSScriptRoot "OmarchyBar.csproj"
+$project = Join-Path $PSScriptRoot "Winmarchy.csproj"
 Write-Host "Compilando Winmarchy (Release)..." -ForegroundColor Cyan
 
 & $msbuild $project /p:Configuration=Release /t:Build /v:minimal /nologo

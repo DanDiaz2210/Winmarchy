@@ -8,16 +8,16 @@ using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
-using OmarchyBar.Models;
+using Winmarchy.Models;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     /// <summary>
-    /// Synchronizes any OmarchyBar theme palette across Windows 11:
+    /// Synchronizes any Winmarchy theme palette across Windows 11:
     /// - Windows 11 Dark Mode, Accent Color & Hyprland-style thin active window borders (HKCU)
     /// - Windows Terminal (settings.json, non-destructive merge with automatic backup)
     /// - Alacritty (%APPDATA%\alacritty\alacritty.toml)
-    /// - Oh-My-Posh minimalist Omarchy prompt (%APPDATA%\OmarchyBar\omarchy.omp.json)
+    /// - Oh-My-Posh minimalist Omarchy prompt (%APPDATA%\Winmarchy\winmarchy.omp.json)
     /// - Windhawk presets (File Explorer Styler + Notification Center Styler)
     /// - VS Code & Obsidian color snippets
     /// - Optional 4K minimalist Omarchy wallpaper generator
@@ -319,7 +319,7 @@ namespace OmarchyBar.Services
                 WriteRegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
 
                 // Keep ColorPrevalence = 0 so Windows NEVER tints titlebar headers (mRemoteNG, etc.)
-                // or frameless browser margins (Zen). Only OmarchyBar's ActiveBorderService draws the
+                // or frameless browser margins (Zen). Only Winmarchy's ActiveBorderService draws the
                 // active 2px border in the active theme's accent color!
                 WriteRegInt(@"Software\Microsoft\Windows\DWM", "ColorPrevalence", 0);
                 DeleteRegValue(@"Software\Microsoft\Windows\DWM", "AccentColorInactive");
@@ -712,7 +712,7 @@ namespace OmarchyBar.Services
                 File.WriteAllText(Path.Combine(PresetsDir, "windhawk-notification-styler.json"), notifWindhawk, new UTF8Encoding(false));
 
                 // 3. Obsidian CSS Snippet
-                string obsidianCss = "/* OmarchyBar Synced Obsidian Snippet (" + theme.Name + ") */\n" +
+                string obsidianCss = "/* Winmarchy Synced Obsidian Snippet (" + theme.Name + ") */\n" +
                     ".theme-dark {\n" +
                     "  --background-primary: " + theme.Background + ";\n" +
                     "  --background-primary-alt: " + theme.Surface + ";\n" +

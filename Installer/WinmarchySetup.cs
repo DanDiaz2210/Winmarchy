@@ -335,7 +335,7 @@ namespace WinmarchySetup
         {
             var asm = Assembly.LoadFrom(appExePath);
 
-            var cfgType = asm.GetType("OmarchyBar.Models.BarConfig");
+            var cfgType = asm.GetType("Winmarchy.Models.BarConfig");
             var cfg = cfgType.GetMethod("Load", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
 
             cfgType.GetProperty("ConfigVersion").SetValue(cfg, 3, null);
@@ -350,10 +350,10 @@ namespace WinmarchySetup
             cfgType.GetProperty("SyncSystemTheme").SetValue(cfg, syncTheme, null);
             cfgType.GetMethod("Save").Invoke(cfg, null);
 
-            var paletteType = asm.GetType("OmarchyBar.Models.ThemePalette");
+            var paletteType = asm.GetType("Winmarchy.Models.ThemePalette");
             var palette = paletteType.GetMethod("GetById", BindingFlags.Public | BindingFlags.Static).Invoke(null, new object[] { themeId });
 
-            var syncType = asm.GetType("OmarchyBar.Services.ThemeSyncService");
+            var syncType = asm.GetType("Winmarchy.Services.ThemeSyncService");
             var sync = Activator.CreateInstance(syncType);
 
             if (syncTheme)

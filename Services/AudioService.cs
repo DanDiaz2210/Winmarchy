@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public struct AudioStatus
     {

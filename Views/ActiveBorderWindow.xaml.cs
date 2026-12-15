@@ -1,9 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Interop;
-using OmarchyBar.Services;
+using Winmarchy.Services;
 
-namespace OmarchyBar
+namespace Winmarchy.Views
 {
     public partial class ActiveBorderWindow : Window
     {
@@ -41,7 +41,7 @@ namespace OmarchyBar
                 Visibility = Visibility.Visible;
             }
 
-            // Place at top of regular window Z-order (always below Topmost OmarchyBar & popups)
+            // Place at top of regular window Z-order (always below Topmost Winmarchy & popups)
             NativeMethods.SetWindowPos(
                 Hwnd,
                 NativeMethods.HWND_TOP,

@@ -11,15 +11,15 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
-using OmarchyBar.Models;
-using OmarchyBar.Services;
+using Winmarchy.Models;
+using Winmarchy.Services;
 using Application = System.Windows.Application;
 using Button = System.Windows.Controls.Button;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 using MenuItem = System.Windows.Controls.MenuItem;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 
-namespace OmarchyBar
+namespace Winmarchy.Views
 {
     public partial class MainWindow : Window
     {

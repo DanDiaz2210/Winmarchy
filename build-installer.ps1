@@ -22,8 +22,8 @@ Remove-Item (Join-Path $distDir "UninstallOmarchy.exe") -Force -ErrorAction Sile
 $appExe    = Join-Path $PSScriptRoot "bin\Release\Winmarchy.exe"
 $appCfg    = Join-Path $PSScriptRoot "bin\Release\Winmarchy.exe.config"
 $manifest  = Join-Path $PSScriptRoot "app.manifest"
-$uninstSrc = Join-Path $PSScriptRoot "Installer\UninstallOmarchy.cs"
-$setupSrc  = Join-Path $PSScriptRoot "Installer\OmarchySetup.cs"
+$uninstSrc = Join-Path $PSScriptRoot "Installer\UninstallWinmarchy.cs"
+$setupSrc  = Join-Path $PSScriptRoot "Installer\WinmarchySetup.cs"
 $uninstExe = Join-Path $distDir "UninstallWinmarchy.exe"
 $setupExe  = Join-Path $distDir "WinmarchySetup.exe"
 

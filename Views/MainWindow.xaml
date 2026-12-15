@@ -1,4 +1,4 @@
-<Window x:Class="OmarchyBar.MainWindow"
+<Window x:Class="Winmarchy.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Winmarchy"
@@ -36,7 +36,7 @@
                         HorizontalAlignment="Left"
                         VerticalAlignment="Stretch">
 
-                <!-- Botón Inicio (Menú propio de OmarchyBar, no abre la barra inferior) -->
+                <!-- Botón Inicio (Menú propio de Winmarchy, no abre la barra inferior) -->
                 <Button x:Name="StartButton"
                         Style="{StaticResource BarItemButton}"
                         Padding="7,0,8,0"

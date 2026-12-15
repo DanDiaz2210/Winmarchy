@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Security;
 using System.Text;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public class WifiNetworkItem
     {
@@ -39,7 +39,7 @@ namespace OmarchyBar.Services
 
     /// <summary>
     /// Native Windows WLAN & Network controller using wlanapi.dll so Wi-Fi scanning,
-    /// connecting, and disconnecting happen directly inside OmarchyBar's top popup.
+    /// connecting, and disconnecting happen directly inside Winmarchy's top popup.
     /// </summary>
     public class NetworkService
     {

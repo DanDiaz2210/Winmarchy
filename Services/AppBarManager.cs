@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Interop;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     /// <summary>
     /// Manages docking the WPF bar at the top edge of a monitor using Windows SHAppBarMessage
@@ -50,7 +50,7 @@ namespace OmarchyBar.Services
             _hwndSource = HwndSource.FromHwnd(_hwnd);
             if (_hwndSource != null)
             {
-                _callbackMessageId = NativeMethods.RegisterWindowMessage("OmarchyBar_AppBarMessage_" + _hwnd.ToInt64());
+                _callbackMessageId = NativeMethods.RegisterWindowMessage("Winmarchy_AppBarMessage_" + _hwnd.ToInt64());
                 _shellHookMessageId = NativeMethods.RegisterWindowMessage("SHELLHOOK");
                 _shellHookRegistered = NativeMethods.RegisterShellHookWindow(_hwnd);
                 _hwndSource.AddHook(WndProc);

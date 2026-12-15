@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     public class WorkspaceInfo
     {

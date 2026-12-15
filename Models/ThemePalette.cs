@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 
-namespace OmarchyBar.Models
+namespace Winmarchy.Models
 {
     public class ThemePalette
     {

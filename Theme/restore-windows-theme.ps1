@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Revierte por completo OmarchyTheme y restaura la configuración original de Windows 11,
+    Revierte por completo el tema aplicado con Winmarchy y restaura la configuración original de Windows 11,
     Windows Terminal y los perfiles de PowerShell desde el respaldo automático.
 #>
 $ErrorActionPreference = "Stop"
@@ -8,14 +8,14 @@ $ErrorActionPreference = "Stop"
 Write-Host ""
 Write-Host "  Restaurando configuración original de Windows..." -ForegroundColor Cyan
 
-$barExe = Join-Path (Split-Path $PSScriptRoot -Parent) "bin\Release\OmarchyBar.exe"
+$barExe = Join-Path (Split-Path $PSScriptRoot -Parent) "bin\Release\Winmarchy.exe"
 if (Test-Path $barExe) {
     Add-Type -AssemblyName PresentationFramework
     Add-Type -AssemblyName System.Drawing
     Add-Type -AssemblyName System.Web.Extensions
     [System.Reflection.Assembly]::LoadFrom($barExe) | Out-Null
 
-    $sync = New-Object OmarchyBar.Services.ThemeSyncService
+    $sync = New-Object Winmarchy.Services.ThemeSyncService
     $ok = $sync.RestoreOriginalTheme()
     if ($ok) {
         Write-Host "  [OK] Colores de Windows, wallpaper y Windows Terminal restaurados." -ForegroundColor Green
@@ -24,13 +24,13 @@ if (Test-Path $barExe) {
     }
 
     try {
-        $cfg = [OmarchyBar.Models.BarConfig]::Load()
+        $cfg = [Winmarchy.Models.BarConfig]::Load()
         $cfg.SyncSystemTheme = $false
         $cfg.Save()
     } catch { }
 }
 
-# Quitar bloque de OmarchyTheme de los perfiles de PowerShell
+# Quitar bloque de Winmarchy de los perfiles de PowerShell
 $markerStart = "# >>> OMARCHY-THEME-START >>>"
 $markerEnd   = "# <<< OMARCHY-THEME-END <<<"
 $docsDir = [Environment]::GetFolderPath("MyDocuments")

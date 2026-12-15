@@ -90,11 +90,12 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 
 ---
 
-## Presets opcionales incluidos (`OmarchyTheme/`)
+## Presets opcionales incluidos (`Theme/`)
 
-- **Windhawk**: presets para *Windows 11 File Explorer Styler* y *Windows 11 Notification Center Styler* (`OmarchyTheme/windhawk-*.json` y actualizados dinámicamente en `%APPDATA%\Winmarchy\presets\`).
-- **Obsidian**: fragmento CSS en `OmarchyTheme/obsidian-omarchy-onedark.css`.
-- **VS Code**: colores `workbench.colorCustomizations` en `OmarchyTheme/vscode-onedark-settings.json`.
+- **Windhawk**: presets para *Windows 11 File Explorer Styler* y *Windows 11 Notification Center Styler* (`Theme/windhawk-*.json` y actualizados dinámicamente en `%APPDATA%\Winmarchy\presets\`).
+- **Obsidian**: fragmento CSS en `Theme/obsidian-omarchy-onedark.css`.
+- **VS Code**: colores `workbench.colorCustomizations` en `Theme/vscode-onedark-settings.json`.
+- **Scripts portables**: `Theme/apply-winmarchy-theme.ps1`, `Theme/restore-windows-theme.ps1` y `Theme/winmarchy-profile.ps1` (consulta [Theme/README-THEME.md](Theme/README-THEME.md)).
 
 ---
 
@@ -102,16 +103,18 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 
 ```text
 ├── App.xaml / App.xaml.cs                  # Instancia única, gestión de popups, auto-inicio y ciclo de vida
-├── MainWindow.xaml / .cs                   # Barra nativa de 26px (Arriba/Abajo) y coordinación de módulos
-├── ActiveBorderWindow.xaml / .cs           # Borde activo click-through estilo Hyprland
-├── StartMenuPopup.xaml / .cs               # Menú Inicio propio con buscador y controles de energía
-├── ForegroundAppsPopup.xaml / .cs          # Apps en primer plano agrupadas en acordeón
-├── TrayAppsPopup.xaml / .cs                # Apps en segundo plano y acceso a bandeja nativa
-├── CalendarPopup.xaml / .cs                # Calendario oscuro mensual
-├── AudioPopup.xaml / .cs                   # Volumen salida/entrada y selector de dispositivos Core Audio
-├── NetworkPopup.xaml / .cs                 # Estado de red y gestión Wi-Fi nativa (wlanapi.dll)
-├── BluetoothPopup.xaml / .cs               # Dispositivos Bluetooth emparejados/conectados
-├── NotificationsPopup.xaml / .cs           # Centro de notificaciones capturadas (Teams/Slack/Outlook)
+├── Winmarchy.csproj                        # Archivo de proyecto MSBuild (.NET Framework 4.8)
+├── Views/
+│   ├── MainWindow.xaml / .cs               # Barra nativa de 26px (Arriba/Abajo) y coordinación de módulos
+│   ├── ActiveBorderWindow.xaml / .cs       # Borde activo click-through estilo Hyprland
+│   ├── StartMenuPopup.xaml / .cs           # Menú Inicio propio con buscador y controles de energía
+│   ├── ForegroundAppsPopup.xaml / .cs      # Apps en primer plano agrupadas en acordeón
+│   ├── TrayAppsPopup.xaml / .cs            # Apps en segundo plano y acceso a bandeja nativa
+│   ├── CalendarPopup.xaml / .cs            # Calendario oscuro mensual
+│   ├── AudioPopup.xaml / .cs               # Volumen salida/entrada y selector de dispositivos Core Audio
+│   ├── NetworkPopup.xaml / .cs             # Estado de red y gestión Wi-Fi nativa (wlanapi.dll)
+│   ├── BluetoothPopup.xaml / .cs           # Dispositivos Bluetooth emparejados/conectados
+│   └── NotificationsPopup.xaml / .cs       # Centro de notificaciones capturadas (Teams/Slack/Outlook)
 ├── Models/
 │   ├── BarConfig.cs                        # Configuración persistente (%APPDATA%\Winmarchy\config.json)
 │   └── ThemePalette.cs                     # Los 9 temas oficiales de Omarchy
@@ -130,9 +133,9 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 │   ├── ThemeSyncService.cs                 # Motor de sincronización de temas, Terminal, Alacritty y wallpaper 4K
 │   └── NativeMethods.cs                    # Interop Win32 / DWM / Shell
 ├── Installer/
-│   ├── OmarchySetup.cs                     # Instalador único autocontenido (WinmarchySetup.exe)
-│   └── UninstallOmarchy.cs                 # Desinstalador nativo con restauración completa
-├── OmarchyTheme/                           # Scripts portables y presets para Windhawk, Obsidian y VS Code
+│   ├── WinmarchySetup.cs                   # Instalador único autocontenido (WinmarchySetup.exe)
+│   └── UninstallWinmarchy.cs               # Desinstalador nativo con restauración completa
+├── Theme/                                  # Scripts portables y presets para Windhawk, Obsidian y VS Code
 ├── build.ps1                               # Compila bin\Release\Winmarchy.exe
 └── build-installer.ps1                     # Compila dist\WinmarchySetup.exe y dist\UninstallWinmarchy.exe
 ```

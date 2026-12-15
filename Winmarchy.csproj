@@ -6,7 +6,7 @@
     <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
     <ProjectGuid>{D8F62490-4A3F-4E91-B1B0-9142B7A3F201}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>OmarchyBar</RootNamespace>
+    <RootNamespace>Winmarchy</RootNamespace>
     <AssemblyName>Winmarchy</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
@@ -54,77 +54,77 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
-    <Page Include="MainWindow.xaml">
+    <Page Include="Views\MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="CalendarPopup.xaml">
+    <Page Include="Views\CalendarPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="TrayAppsPopup.xaml">
+    <Page Include="Views\TrayAppsPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="StartMenuPopup.xaml">
+    <Page Include="Views\StartMenuPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="ForegroundAppsPopup.xaml">
+    <Page Include="Views\ForegroundAppsPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="AudioPopup.xaml">
+    <Page Include="Views\AudioPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="NetworkPopup.xaml">
+    <Page Include="Views\NetworkPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="BluetoothPopup.xaml">
+    <Page Include="Views\BluetoothPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="NotificationsPopup.xaml">
+    <Page Include="Views\NotificationsPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="ActiveBorderWindow.xaml">
+    <Page Include="Views\ActiveBorderWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
     <Compile Include="App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
     </Compile>
-    <Compile Include="MainWindow.xaml.cs">
+    <Compile Include="Views\MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Compile>
-    <Compile Include="CalendarPopup.xaml.cs">
+    <Compile Include="Views\CalendarPopup.xaml.cs">
       <DependentUpon>CalendarPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="TrayAppsPopup.xaml.cs">
+    <Compile Include="Views\TrayAppsPopup.xaml.cs">
       <DependentUpon>TrayAppsPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="StartMenuPopup.xaml.cs">
+    <Compile Include="Views\StartMenuPopup.xaml.cs">
       <DependentUpon>StartMenuPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="ForegroundAppsPopup.xaml.cs">
+    <Compile Include="Views\ForegroundAppsPopup.xaml.cs">
       <DependentUpon>ForegroundAppsPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="AudioPopup.xaml.cs">
+    <Compile Include="Views\AudioPopup.xaml.cs">
       <DependentUpon>AudioPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="NetworkPopup.xaml.cs">
+    <Compile Include="Views\NetworkPopup.xaml.cs">
       <DependentUpon>NetworkPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="BluetoothPopup.xaml.cs">
+    <Compile Include="Views\BluetoothPopup.xaml.cs">
       <DependentUpon>BluetoothPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="NotificationsPopup.xaml.cs">
+    <Compile Include="Views\NotificationsPopup.xaml.cs">
       <DependentUpon>NotificationsPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="ActiveBorderWindow.xaml.cs">
+    <Compile Include="Views\ActiveBorderWindow.xaml.cs">
       <DependentUpon>ActiveBorderWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Models\BarConfig.cs" />

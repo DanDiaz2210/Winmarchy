@@ -5,11 +5,12 @@ using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 using System.Windows.Threading;
+using Winmarchy.Views;
 
-namespace OmarchyBar.Services
+namespace Winmarchy.Services
 {
     /// <summary>
-    /// Draws a crisp Hyprland-style active window border using OmarchyBar's active theme accent color.
+    /// Draws a crisp Hyprland-style active window border using Winmarchy's active theme accent color.
     /// Event-driven via Win32 SetWinEventHook (zero polling overhead) and immune to Zen Browser / Firefox
     /// ColorPrevalence margin glitches!
     /// </summary>

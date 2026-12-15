@@ -6,11 +6,12 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Forms;
 using Microsoft.Win32;
-using OmarchyBar.Models;
-using OmarchyBar.Services;
+using Winmarchy.Models;
+using Winmarchy.Services;
+using Winmarchy.Views;
 using Application = System.Windows.Application;
 
-namespace OmarchyBar
+namespace Winmarchy
 {
     public partial class App : Application
     {
@@ -81,7 +82,7 @@ namespace OmarchyBar
                 return;
             }
 
-            // If the user clicked directly on OmarchyBar (e.g., switching Red -> Sonido),
+            // If the user clicked directly on Winmarchy (e.g., switching Red -> Sonido),
             // let the bar's PreviewMouseLeftButtonDown handler close this popup cleanly and open the next one in 1 click!
             if (IsCursorOverAnyBar())
             {
