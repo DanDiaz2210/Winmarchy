@@ -6,8 +6,9 @@ namespace Winmarchy.Services
 {
     /// <summary>
     /// Real-time 20-bar audio spectrum analyzer powered by native Windows WASAPI Loopback Capture
-    /// + 1024-point Radix-2 FFT (zero external dependencies, 0% CPU when paused/inactive).
-    /// Falls back smoothly to a gentle wave animation if loopback audio is unavailable or silent.
+    /// + 4096-point Radix-2 FFT with fractional-bin Parseval energy integration and perceptual dB
+    /// scaling (zero external dependencies, 0% CPU when paused/inactive).
+    /// Falls back smoothly to a gentle wave animation only if loopback audio is unavailable.
     /// </summary>
     public class AudioSpectrumService : IDisposable
     {
@@ -29,7 +30,7 @@ namespace Winmarchy.Services
         private const ushort WAVE_FORMAT_IEEE_FLOAT = 3;
         private const ushort WAVE_FORMAT_EXTENSIBLE = 0xFFFE;
 
-        private const int FftSize = 1024;
+        private const int FftSize = 4096;
         private const int BarCount = 20;
 
         [ComImport]
@@ -125,7 +126,13 @@ namespace Winmarchy.Services
             for (int g = 0; g < 5; g++)
             {
                 int b = g * 4;
-                bars5[g] = (levels20[b] + levels20[b + 1] + levels20[b + 2] + levels20[b + 3]) * 0.25;
+                double a = levels20[b];
+                double c = levels20[b + 1];
+                double d = levels20[b + 2];
+                double e = levels20[b + 3];
+                double avg = (a + c + d + e) * 0.25;
+                double peak = Math.Max(Math.Max(a, c), Math.Max(d, e));
+                bars5[g] = avg * 0.55 + peak * 0.45;
             }
             return bars5;
         }
@@ -170,12 +177,17 @@ namespace Winmarchy.Services
             int ringPos = 0;
             var fftReal = new double[FftSize];
             var fftImag = new double[FftSize];
+            var magSq = new double[FftSize / 2];
+            var bandDb = new double[BarCount];
             var smoothed = new double[BarCount];
-            for (int i = 0; i < BarCount; i++) smoothed[i] = 0.12;
+            for (int i = 0; i < BarCount; i++) smoothed[i] = 0.08;
 
-            double autoGain = 1.0;
+            var rawBytes = new byte[16384];
+            double refPeakDb = -120.0;
             double fallbackPhase = 0.0;
+            bool hasReceivedRealAudio = false;
             DateTime lastRealAudioUtc = DateTime.MinValue;
+            DateTime noSignalSinceUtc = DateTime.UtcNow;
             DateTime lastDeviceCheckUtc = DateTime.UtcNow;
 
             IMMDeviceEnumerator enumerator = null;
@@ -198,6 +210,12 @@ namespace Winmarchy.Services
                     if (captureClient == null)
                     {
                         ReleaseWasapi(ref captureClient, ref audioClient, ref device, ref enumerator);
+                        Array.Clear(ring, 0, ring.Length);
+                        ringPos = 0;
+                        refPeakDb = -120.0;
+                        hasReceivedRealAudio = false;
+                        noSignalSinceUtc = DateTime.UtcNow;
+
                         TryOpenLoopback(
                             out enumerator, out device, out audioClient, out captureClient, out currentDeviceId,
                             out channels, out sampleRate, out bitsPerSample, out isFloat, out blockAlign);
@@ -205,6 +223,7 @@ namespace Winmarchy.Services
                     }
 
                     bool gotRealSignal = false;
+                    int totalFramesRead = 0;
 
                     if (captureClient != null)
                     {
@@ -232,9 +251,9 @@ namespace Winmarchy.Services
                             }
 
                             double peakSample = 0.0;
-                            int totalFramesRead = 0;
+                            int maxFramesPerTick = Math.Max(FftSize * 4, sampleRate / 4);
 
-                            while (hr == 0 && packetLength > 0 && totalFramesRead < FftSize * 4)
+                            while (hr == 0 && packetLength > 0 && totalFramesRead < maxFramesPerTick)
                             {
                                 IntPtr dataPtr;
                                 uint framesAvailable;
@@ -269,7 +288,10 @@ namespace Winmarchy.Services
                                     else
                                     {
                                         int byteCount = count * blockAlign;
-                                        var rawBytes = new byte[byteCount];
+                                        if (byteCount > rawBytes.Length)
+                                        {
+                                            rawBytes = new byte[byteCount];
+                                        }
                                         Marshal.Copy(dataPtr, rawBytes, 0, byteCount);
 
                                         int chCount = Math.Max(1, channels);
@@ -298,6 +320,30 @@ namespace Winmarchy.Services
                                                 }
                                                 mono /= chCount;
                                             }
+                                            else if (!isFloat && bitsPerSample == 24)
+                                            {
+                                                for (int c = 0; c < chCount; c++)
+                                                {
+                                                    int off = frameOffset + c * 3;
+                                                    if (off + 3 <= byteCount)
+                                                    {
+                                                        int s24 = (rawBytes[off] | (rawBytes[off + 1] << 8) | (rawBytes[off + 2] << 16));
+                                                        if ((s24 & 0x800000) != 0) s24 |= unchecked((int)0xFF000000);
+                                                        mono += s24 / 8388608f;
+                                                    }
+                                                }
+                                                mono /= chCount;
+                                            }
+                                            else if (!isFloat && bitsPerSample == 32)
+                                            {
+                                                for (int c = 0; c < chCount; c++)
+                                                {
+                                                    int off = frameOffset + c * 4;
+                                                    if (off + 4 <= byteCount)
+                                                        mono += BitConverter.ToInt32(rawBytes, off) / 2147483648f;
+                                                }
+                                                mono /= chCount;
+                                            }
 
                                             double absM = Math.Abs(mono);
                                             if (absM > peakSample) peakSample = absM;
@@ -316,9 +362,10 @@ namespace Winmarchy.Services
                                 hr = captureClient.GetNextPacketSize(out packetLength);
                             }
 
-                            if (peakSample > 0.0008)
+                            if (peakSample > 0.00015)
                             {
                                 gotRealSignal = true;
+                                hasReceivedRealAudio = true;
                                 lastRealAudioUtc = DateTime.UtcNow;
 
                                 // Prepare Hann-windowed FFT input
@@ -331,57 +378,86 @@ namespace Winmarchy.Services
 
                                 RunFft(fftReal, fftImag);
 
-                                // 20 log-spaced bands from 50 Hz to 14 kHz (mirrors cava)
+                                // Hann coherent gain compensation: 2 / 0.5 = 4 -> divide by (FftSize * 0.25)
+                                double fftNorm = 1.0 / (FftSize * 0.25);
+                                int halfFft = FftSize / 2;
+                                magSq[0] = 0.0;
+                                for (int k = 1; k < halfFft; k++)
+                                {
+                                    double re = fftReal[k] * fftNorm;
+                                    double im = fftImag[k] * fftNorm;
+                                    magSq[k] = re * re + im * im;
+                                }
+
+                                // 20 log-spaced bands from 50 Hz to 10 kHz (matches cava defaults)
+                                // Integrate total band power (Parseval) with fractional bin weights so
+                                // high bands are never attenuated by bin count, then map in dB with
+                                // perceptual music-slope tilt (~+2.3 dB/oct above pink noise).
                                 double minFreq = 50.0;
-                                double maxFreq = Math.Min(14000.0, sampleRate * 0.45);
+                                double maxFreq = Math.Min(10000.0, sampleRate * 0.45);
                                 double logRatio = Math.Pow(maxFreq / minFreq, 1.0 / BarCount);
                                 double binHz = (double)sampleRate / FftSize;
+                                int maxBin = halfFft - 1;
 
-                                double frameMax = 0.0;
-                                var rawBands = new double[BarCount];
+                                double frameMaxDb = -120.0;
 
                                 for (int b = 0; b < BarCount; b++)
                                 {
                                     double fLo = minFreq * Math.Pow(logRatio, b);
                                     double fHi = minFreq * Math.Pow(logRatio, b + 1);
-                                    int kLo = Math.Max(1, (int)Math.Floor(fLo / binHz));
-                                    int kHi = Math.Min((FftSize / 2) - 1, Math.Max(kLo, (int)Math.Ceiling(fHi / binHz)));
+                                    double fCenter = Math.Sqrt(fLo * fHi);
 
-                                    double sumSq = 0.0;
-                                    int bins = 0;
-                                    for (int k = kLo; k <= kHi; k++)
+                                    double binLoExact = fLo / binHz;
+                                    double binHiExact = fHi / binHz;
+                                    int kStart = Math.Max(1, (int)Math.Floor(binLoExact));
+                                    int kEnd = Math.Min(maxBin, (int)Math.Ceiling(binHiExact));
+
+                                    double power = 0.0;
+                                    for (int k = kStart; k <= kEnd; k++)
                                     {
-                                        double mag = Math.Sqrt(fftReal[k] * fftReal[k] + fftImag[k] * fftImag[k]) / (FftSize * 0.5);
-                                        sumSq += mag * mag;
-                                        bins++;
+                                        double overlapLo = Math.Max(binLoExact, k - 0.5);
+                                        double overlapHi = Math.Min(binHiExact, k + 0.5);
+                                        double weight = overlapHi - overlapLo;
+                                        if (weight > 0.0)
+                                        {
+                                            power += magSq[k] * weight;
+                                        }
                                     }
 
-                                    // Slight high-frequency tilt compensation so highs dance evenly with bass
-                                    double tilt = 1.0 + (b / (double)BarCount) * 1.45;
-                                    double rms = bins > 0 ? Math.Sqrt(sumSq / bins) * tilt : 0.0;
-                                    rawBands[b] = rms;
-                                    if (rms > frameMax) frameMax = rms;
+                                    double rms = Math.Sqrt(power);
+                                    double tiltDb = 2.3 * Math.Log(fCenter / 250.0, 2.0);
+                                    double db = 20.0 * Math.Log10(rms + 1e-9) + tiltDb;
+                                    bandDb[b] = db;
+                                    if (db > frameMaxDb) frameMaxDb = db;
                                 }
 
-                                // Auto-sensitivity (similar to cava autosens = 1)
-                                if (frameMax > 0.0005)
+                                // Smooth adaptive ceiling in dB (floor at -54 dB so silence isn't boosted)
+                                double targetPeakDb = Math.Max(-54.0, frameMaxDb);
+                                if (refPeakDb < -100.0)
                                 {
-                                    double targetGain = 0.85 / frameMax;
-                                    targetGain = Math.Max(0.8, Math.Min(65.0, targetGain));
-                                    double alpha = targetGain < autoGain ? 0.25 : 0.03;
-                                    autoGain = autoGain + (targetGain - autoGain) * alpha;
+                                    refPeakDb = targetPeakDb;
                                 }
+                                else
+                                {
+                                    double gainAlpha = targetPeakDb > refPeakDb ? 0.30 : 0.03;
+                                    refPeakDb = refPeakDb + (targetPeakDb - refPeakDb) * gainAlpha;
+                                }
+
+                                double topDb = refPeakDb + 1.0;
+                                const double rangeDb = 34.0;
+                                double floorDb = topDb - rangeDb;
 
                                 for (int b = 0; b < BarCount; b++)
                                 {
-                                    double scaled = Math.Max(0.0, Math.Min(1.0, rawBands[b] * autoGain));
-                                    double curved = Math.Max(0.08, Math.Min(1.0, Math.Pow(scaled, 0.85)));
+                                    double norm = (bandDb[b] - floorDb) / rangeDb;
+                                    norm = Math.Max(0.0, Math.Min(1.0, norm));
+                                    double curved = Math.Max(0.08, Math.Min(1.0, 0.08 + 0.92 * Math.Pow(norm, 1.35)));
 
                                     // Fast attack, smooth decay (VU feel)
                                     if (curved >= smoothed[b])
-                                        smoothed[b] = smoothed[b] + (curved - smoothed[b]) * 0.65;
+                                        smoothed[b] = smoothed[b] + (curved - smoothed[b]) * 0.68;
                                     else
-                                        smoothed[b] = smoothed[b] + (curved - smoothed[b]) * 0.26;
+                                        smoothed[b] = smoothed[b] + (curved - smoothed[b]) * 0.24;
                                 }
 
                                 PublishLevels(smoothed);
@@ -393,13 +469,23 @@ namespace Winmarchy.Services
                         }
                     }
 
-                    // Smooth fallback wave animation if no loopback signal for > 1200ms (identical to omarchy-bar-music)
                     if (!gotRealSignal)
                     {
-                        double sinceRealMs = (DateTime.UtcNow - lastRealAudioUtc).TotalMilliseconds;
-                        if (sinceRealMs >= 1200.0)
+                        if (hasReceivedRealAudio)
                         {
-                            fallbackPhase += 0.13;
+                            // Real loopback is working on this device: decay naturally during quiet parts or packet gaps
+                            double sinceRealMs = (DateTime.UtcNow - lastRealAudioUtc).TotalMilliseconds;
+                            double decayFactor = (totalFramesRead == 0 && sinceRealMs < 120.0) ? 0.94 : 0.82;
+                            for (int i = 0; i < BarCount; i++)
+                            {
+                                smoothed[i] = Math.Max(0.08, smoothed[i] * decayFactor);
+                            }
+                            PublishLevels(smoothed);
+                        }
+                        else if ((DateTime.UtcNow - noSignalSinceUtc).TotalMilliseconds >= 2000.0)
+                        {
+                            // Fallback wave animation only if loopback is unavailable or audio is on a different output device
+                            fallbackPhase += 0.11;
                             for (int i = 0; i < BarCount; i++)
                             {
                                 double wave = 0.18 + 0.74 * Math.Abs(Math.Sin(fallbackPhase * (0.88 + (i % 4) * 0.13) + i * 0.42));
@@ -409,7 +495,6 @@ namespace Winmarchy.Services
                         }
                         else
                         {
-                            // Smoothly decay down between brief silences
                             for (int i = 0; i < BarCount; i++)
                             {
                                 smoothed[i] = Math.Max(0.08, smoothed[i] * 0.86);
@@ -418,7 +503,7 @@ namespace Winmarchy.Services
                         }
                     }
 
-                    Thread.Sleep(33); // ~30 FPS
+                    Thread.Sleep(25); // ~40 FPS
                 }
             }
             finally

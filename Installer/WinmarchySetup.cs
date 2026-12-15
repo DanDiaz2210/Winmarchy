@@ -14,7 +14,7 @@ namespace WinmarchySetup
 {
     public static class Program
     {
-        private const string AppVersion = "1.1.0";
+        private const string AppVersion = "1.1.1";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
         private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";

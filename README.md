@@ -127,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 │   ├── BackgroundAppsService.cs            # Ventanas en primer plano (orden estable) y apps en segundo plano
 │   ├── InstalledAppsService.cs             # Escáner cacheado de accesos directos del Menú Inicio
 │   ├── AudioService.cs                     # Core Audio + IPolicyConfig para cambio de dispositivos
-│   ├── AudioSpectrumService.cs             # Captura WASAPI Loopback + FFT 1024 pts (20 bandas en vivo)
+│   ├── AudioSpectrumService.cs             # Captura WASAPI Loopback + FFT 4096 pts (20 bandas en dB en vivo)
 │   ├── MusicService.cs                     # Detección y control universal multimedia vía SMTC nativo de Windows 11
 │   ├── PomodoroService.cs                  # Motor compartido de Pomodoro con persistencia y notificaciones nativas
 │   ├── NetworkService.cs                   # Escaneo y conexión Wi-Fi vía wlanapi.dll

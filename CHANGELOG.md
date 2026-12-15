@@ -4,6 +4,16 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.1] - 2026-12-15
+
+### Corregido
+- **Espectro de audio en tiempo real (`AudioSpectrumService`)**: corregido el desequilibrio que dejaba inmóviles las barras medias-altas y agudas tanto en el popup (`MusicPopup`, 20 barras) como en la miniatura de la barra (5 barras):
+  - Reemplazado el promedio por bin (`sumSq / bins`) por integración de potencia total por banda (Parseval) con pesos fraccionales por bin.
+  - Escalado logarítmico en decibelios (dB) con rango dinámico de `34 dB`, techo adaptativo suave y compensación perceptual de pendiente musical (`+2.3 dB/oct` centrada en 250 Hz) en el rango `50 Hz – 10 kHz`.
+  - FFT ampliada de `1024` a `4096` puntos (~40 FPS) eliminando bins duplicados en las barras graves.
+  - Mejorada la proyección `CollapseTo5Bars` (mezcla promedio + pico) para que la miniatura en barra reaccione con fidelidad a voces, cajas y platillos.
+  - Soporte adicional para PCM de 24 y 32 bits, umbral de detección más sensible y decaimiento natural en silencios cuando WASAPI Loopback está activo.
+
 ## [1.1.0] - 2026-12-15
 
 ### Añadido
