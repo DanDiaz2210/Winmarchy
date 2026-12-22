@@ -4,6 +4,13 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.1] - 2026-12-22
+
+### Añadido
+- **Instalación automática de `FiraCode Nerd Font` en el instalador (`WinmarchySetup.exe`)**:
+  - Verifica si `FiraCode Nerd Font` y `FiraCode Nerd Font Propo` están instaladas; si faltan, descarga automáticamente el paquete oficial desde Nerd Fonts, instala las variantes `Regular`, `Medium`, `SemiBold` y `Bold` en `%LocalAppData%\Microsoft\Windows\Fonts`, las registra por usuario (`HKCU`) y notifica a Windows (`AddFontResourceW` + `WM_FONTCHANGE`) para que tanto Winmarchy como Windows Terminal y Alacritty las reconozcan de inmediato sin reiniciar ni requerir permisos de administrador.
+  - Nueva casilla en el instalador (*Instalar FiraCode Nerd Font*, activada por defecto) con manejo seguro si el equipo no tiene conexión a internet.
+
 ## [1.2.0] - 2026-12-15
 
 ### Añadido
