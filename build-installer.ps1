@@ -33,7 +33,9 @@ $refs = @(
     "/r:$wpfDir\WindowsBase.dll",
     "/r:$netDir\System.Xaml.dll",
     "/r:$netDir\System.Web.Extensions.dll",
-    "/r:$netDir\System.Drawing.dll"
+    "/r:$netDir\System.Drawing.dll",
+    "/r:$netDir\System.IO.Compression.dll",
+    "/r:$netDir\System.IO.Compression.FileSystem.dll"
 )
 
 # 2. Compilar UninstallWinmarchy.exe

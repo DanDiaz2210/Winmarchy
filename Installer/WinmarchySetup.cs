@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing.Text;
 using System.IO;
+using System.IO.Compression;
+using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,6 +20,8 @@ namespace WinmarchySetup
     {
         private const string AppVersion = "1.2.0";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string UserFontsRegPath = @"Software\Microsoft\Windows\CurrentVersion\Fonts";
+        private const string NerdFontZipUrl = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip";
         private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
         private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";
 
@@ -159,6 +165,7 @@ namespace WinmarchySetup
             var chkSyncTheme = CreateCheckBox("Configurar tema en Windows, Windows Terminal, Alacritty y PowerShell", true, fg);
             var chkCompactExplorer = CreateCheckBox("Vista compacta en el Explorador de archivos (espaciado reducido)", false, fg);
             var chkWallpaper = CreateCheckBox("Generar y aplicar wallpaper minimalista 4K del tema", false, fg);
+            var chkInstallFont = CreateCheckBox("Instalar FiraCode Nerd Font (recomendada para iconos y terminal)", true, fg);
 
             body.Children.Add(chkAutoStart);
             body.Children.Add(chkAllMonitors);
@@ -169,6 +176,7 @@ namespace WinmarchySetup
             body.Children.Add(chkSyncTheme);
             body.Children.Add(chkCompactExplorer);
             body.Children.Add(chkWallpaper);
+            body.Children.Add(chkInstallFont);
 
             var statusText = new TextBlock
             {
@@ -218,6 +226,7 @@ namespace WinmarchySetup
                 bool syncTheme = chkSyncTheme.IsChecked == true;
                 bool compactExplorer = chkCompactExplorer.IsChecked == true;
                 bool applyWallpaper = chkWallpaper.IsChecked == true;
+                bool installFont = chkInstallFont.IsChecked == true;
 
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
@@ -230,6 +239,21 @@ namespace WinmarchySetup
                         KillRunning("Winmarchy");
                         KillRunning("OmarchyBar");
                         CleanupLegacyInstall(localAppData);
+
+                        string fontWarning = null;
+                        if (installFont && !AreNerdFontsInstalled())
+                        {
+                            win.Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                statusText.Text = "Descargando e instalando FiraCode Nerd Font...";
+                            }));
+                            fontWarning = TryInstallFiraCodeNerdFont(localAppData);
+                        }
+
+                        win.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            statusText.Text = "Instalando Winmarchy y aplicando configuración...";
+                        }));
 
                         string appExe = Path.Combine(installDir, "Winmarchy.exe");
                         string appConfig = Path.Combine(installDir, "Winmarchy.exe.config");
@@ -253,8 +277,16 @@ namespace WinmarchySetup
 
                         win.Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            statusText.Foreground = green;
-                            statusText.Text = "¡Listo! Winmarchy quedó instalado, ejecutándose y registrado en Aplicaciones instaladas.";
+                            if (string.IsNullOrEmpty(fontWarning))
+                            {
+                                statusText.Foreground = green;
+                                statusText.Text = "¡Listo! Winmarchy quedó instalado, ejecutándose y registrado en Aplicaciones instaladas.";
+                            }
+                            else
+                            {
+                                statusText.Foreground = accent;
+                                statusText.Text = "Winmarchy instalado, pero no se pudo instalar la fuente (" + fontWarning + ").";
+                            }
                             cancelBtn.Content = "Finalizar";
                             cancelBtn.IsEnabled = true;
                             installBtn.Visibility = Visibility.Collapsed;
@@ -282,6 +314,110 @@ namespace WinmarchySetup
             win.Content = rootBorder;
             win.KeyDown += (s, e) => { if (e.Key == Key.Escape) win.Close(); };
             return win;
+        }
+
+        [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+        private static extern int AddFontResourceW(string lpszFilename);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern bool SendNotifyMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+        private static bool AreNerdFontsInstalled()
+        {
+            try
+            {
+                using (var fonts = new InstalledFontCollection())
+                {
+                    bool hasRegular = false;
+                    bool hasPropo = false;
+                    foreach (var family in fonts.Families)
+                    {
+                        if (string.Equals(family.Name, "FiraCode Nerd Font", StringComparison.OrdinalIgnoreCase))
+                            hasRegular = true;
+                        else if (string.Equals(family.Name, "FiraCode Nerd Font Propo", StringComparison.OrdinalIgnoreCase))
+                            hasPropo = true;
+                    }
+                    return hasRegular && hasPropo;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string TryInstallFiraCodeNerdFont(string localAppData)
+        {
+            string tempZip = Path.Combine(Path.GetTempPath(), "Winmarchy-FiraCode-" + Guid.NewGuid().ToString("N") + ".zip");
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                using (var client = new WebClient())
+                {
+                    client.Headers.Add("User-Agent", "WinmarchySetup");
+                    client.DownloadFile(NerdFontZipUrl, tempZip);
+                }
+
+                string userFontsDir = Path.Combine(localAppData, "Microsoft", "Windows", "Fonts");
+                Directory.CreateDirectory(userFontsDir);
+
+                int installedCount = 0;
+                using (var archive = ZipFile.OpenRead(tempZip))
+                using (var regKey = Registry.CurrentUser.CreateSubKey(UserFontsRegPath))
+                {
+                    foreach (var entry in archive.Entries)
+                    {
+                        string fileName = Path.GetFileName(entry.FullName);
+                        if (!IsDesiredNerdFontFile(fileName)) continue;
+
+                        string destPath = Path.Combine(userFontsDir, fileName);
+                        entry.ExtractToFile(destPath, true);
+
+                        if (regKey != null)
+                        {
+                            string regName = Path.GetFileNameWithoutExtension(fileName) + " (TrueType)";
+                            regKey.SetValue(regName, destPath, RegistryValueKind.String);
+                        }
+
+                        AddFontResourceW(destPath);
+                        installedCount++;
+                    }
+                }
+
+                if (installedCount > 0)
+                {
+                    const uint WM_FONTCHANGE = 0x001D;
+                    SendNotifyMessage(new IntPtr(0xFFFF), WM_FONTCHANGE, IntPtr.Zero, IntPtr.Zero);
+                    return null;
+                }
+
+                return "no se encontraron archivos TTF en el paquete";
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+            finally
+            {
+                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+            }
+        }
+
+        private static bool IsDesiredNerdFontFile(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || !fileName.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            bool isTargetFamily =
+                fileName.StartsWith("FiraCodeNerdFont-", StringComparison.OrdinalIgnoreCase) ||
+                fileName.StartsWith("FiraCodeNerdFontPropo-", StringComparison.OrdinalIgnoreCase);
+
+            if (!isTargetFamily) return false;
+
+            return fileName.EndsWith("-Regular.ttf", StringComparison.OrdinalIgnoreCase) ||
+                   fileName.EndsWith("-Medium.ttf", StringComparison.OrdinalIgnoreCase) ||
+                   fileName.EndsWith("-SemiBold.ttf", StringComparison.OrdinalIgnoreCase) ||
+                   fileName.EndsWith("-Bold.ttf", StringComparison.OrdinalIgnoreCase);
         }
 
         private static void KillRunning(string name)
