@@ -62,10 +62,11 @@ namespace Winmarchy.Services
 
             ApplyWindowsAccentAndDarkMode(theme);
             ApplyExplorerCompactMode(compactExplorer);
-            WriteAlacrittyConfig(theme);
-            SyncWindowsTerminal(theme);
-            WriteOhMyPoshTheme(theme);
-            WriteAndHookPowerShellProfile(theme);
+            ThemePalette terminalTheme = theme.ResolveDarkPalette();
+            WriteAlacrittyConfig(terminalTheme);
+            SyncWindowsTerminal(terminalTheme);
+            WriteOhMyPoshTheme(terminalTheme);
+            WriteAndHookPowerShellProfile(terminalTheme);
             WritePresets(theme);
         }
 
@@ -333,6 +334,8 @@ namespace Winmarchy.Services
 
         public void WriteAlacrittyConfig(ThemePalette theme)
         {
+            if (theme == null) return;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "alacritty");
@@ -409,6 +412,8 @@ namespace Winmarchy.Services
 
         public bool SyncWindowsTerminal(ThemePalette theme)
         {
+            if (theme == null) return false;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 string settingsPath = FindWindowsTerminalSettingsPath();
@@ -510,6 +515,8 @@ namespace Winmarchy.Services
 
         public void WriteOhMyPoshTheme(ThemePalette theme)
         {
+            if (theme == null) return;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 Directory.CreateDirectory(BarConfig.ConfigDirectory);
@@ -555,6 +562,8 @@ namespace Winmarchy.Services
 
         public void WriteAndHookPowerShellProfile(ThemePalette theme)
         {
+            if (theme == null) return;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 Directory.CreateDirectory(BarConfig.ConfigDirectory);

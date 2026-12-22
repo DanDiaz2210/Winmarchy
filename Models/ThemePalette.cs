@@ -9,6 +9,7 @@ namespace Winmarchy.Models
         public string Id { get; set; }
         public string Name { get; set; }
         public bool IsLight { get; set; }
+        public string DarkCounterpartId { get; set; }
         public string Background { get; set; }
         public string Surface { get; set; }
         public string SurfaceHover { get; set; }
@@ -240,6 +241,7 @@ namespace Winmarchy.Models
                 Id = "gentleman-cute-light",
                 Name = "Gentleman Cute Light",
                 IsLight = true,
+                DarkCounterpartId = "gentleman-cute",
                 Background = "#fbf4f8",
                 Surface = "#f4e7ef",
                 SurfaceHover = "#ead3e1",
@@ -258,6 +260,7 @@ namespace Winmarchy.Models
                 Id = "gentleman-sexy-light",
                 Name = "Gentleman Sexy Light",
                 IsLight = true,
+                DarkCounterpartId = "gentleman-sexy",
                 Background = "#fdf5f8",
                 Surface = "#f6e8ee",
                 SurfaceHover = "#eed2df",
@@ -276,6 +279,7 @@ namespace Winmarchy.Models
                 Id = "catppuccin-latte",
                 Name = "Catppuccin Latte",
                 IsLight = true,
+                DarkCounterpartId = "catppuccin-mocha",
                 Background = "#eff1f5",
                 Surface = "#e6e9ef",
                 SurfaceHover = "#ccd0da",
@@ -294,6 +298,7 @@ namespace Winmarchy.Models
                 Id = "tokyo-night-day",
                 Name = "Tokyo Night Day",
                 IsLight = true,
+                DarkCounterpartId = "tokyo-night",
                 Background = "#e1e2e7",
                 Surface = "#d5d6db",
                 SurfaceHover = "#c4c8da",
@@ -312,6 +317,7 @@ namespace Winmarchy.Models
                 Id = "everforest-light",
                 Name = "Everforest Light",
                 IsLight = true,
+                DarkCounterpartId = "everforest",
                 Background = "#fdf6e3",
                 Surface = "#f4f0d9",
                 SurfaceHover = "#e6e2cc",
@@ -330,6 +336,7 @@ namespace Winmarchy.Models
                 Id = "rose-pine-dawn",
                 Name = "Rosé Pine Dawn",
                 IsLight = true,
+                DarkCounterpartId = "rose-pine",
                 Background = "#faf4ed",
                 Surface = "#fffaf3",
                 SurfaceHover = "#f2e9e1",
@@ -348,6 +355,7 @@ namespace Winmarchy.Models
                 Id = "gruvbox-light",
                 Name = "Gruvbox Light",
                 IsLight = true,
+                DarkCounterpartId = "gruvbox-dark",
                 Background = "#fbf1c7",
                 Surface = "#f2e5bc",
                 SurfaceHover = "#ebdbb2",
@@ -366,6 +374,7 @@ namespace Winmarchy.Models
                 Id = "one-light",
                 Name = "One Light",
                 IsLight = true,
+                DarkCounterpartId = "one-dark-pro",
                 Background = "#fafafa",
                 Surface = "#f0f0f1",
                 SurfaceHover = "#e5e5e6",
@@ -380,6 +389,14 @@ namespace Winmarchy.Models
                 Cyan = "#0184bc"
             }
         };
+
+        public ThemePalette ResolveDarkPalette()
+        {
+            if (!IsLight) return this;
+            if (!string.IsNullOrEmpty(DarkCounterpartId))
+                return GetById(DarkCounterpartId);
+            return Presets[0];
+        }
 
         public static ThemePalette GetById(string id)
         {
