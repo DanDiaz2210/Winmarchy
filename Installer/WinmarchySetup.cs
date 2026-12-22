@@ -35,7 +35,17 @@ namespace WinmarchySetup
             new KeyValuePair<string, string>("nord", "Nord"),
             new KeyValuePair<string, string>("kanagawa", "Kanagawa"),
             new KeyValuePair<string, string>("everforest", "Everforest"),
-            new KeyValuePair<string, string>("rose-pine", "Rosé Pine")
+            new KeyValuePair<string, string>("rose-pine", "Rosé Pine"),
+            new KeyValuePair<string, string>("gentleman-cute", "Gentleman Cute"),
+            new KeyValuePair<string, string>("gentleman-sexy", "Gentleman Sexy"),
+            new KeyValuePair<string, string>("gentleman-cute-light", "Gentleman Cute Light"),
+            new KeyValuePair<string, string>("gentleman-sexy-light", "Gentleman Sexy Light"),
+            new KeyValuePair<string, string>("catppuccin-latte", "Catppuccin Latte"),
+            new KeyValuePair<string, string>("tokyo-night-day", "Tokyo Night Day"),
+            new KeyValuePair<string, string>("everforest-light", "Everforest Light"),
+            new KeyValuePair<string, string>("rose-pine-dawn", "Rosé Pine Dawn"),
+            new KeyValuePair<string, string>("gruvbox-light", "Gruvbox Light"),
+            new KeyValuePair<string, string>("one-light", "One Light")
         };
 
         [STAThread]
