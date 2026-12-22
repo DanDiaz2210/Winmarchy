@@ -160,6 +160,7 @@
     <Compile Include="Services\AudioSpectrumService.cs" />
     <Compile Include="Services\MusicService.cs" />
     <Compile Include="Services\PomodoroService.cs" />
+    <Compile Include="Services\WhatsAppService.cs" />
     <Compile Include="Services\SystemMetricsService.cs" />
     <Compile Include="Services\BackgroundAppsService.cs" />
     <Compile Include="Services\InstalledAppsService.cs" />

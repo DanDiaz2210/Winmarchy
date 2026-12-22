@@ -49,6 +49,9 @@ namespace Winmarchy.Models
         public bool ShowPomodoroModule { get; set; }
 
         [DataMember]
+        public bool ShowWhatsAppModule { get; set; }
+
+        [DataMember]
         public int PomodoroFocusMinutes { get; set; }
 
         [DataMember]
@@ -111,6 +114,7 @@ namespace Winmarchy.Models
             ShowBluetoothBatteryPercent = true;
             ShowMusicModule = true;
             ShowPomodoroModule = true;
+            ShowWhatsAppModule = true;
             PomodoroFocusMinutes = 25;
             PomodoroBreakMinutes = 5;
             PomodoroAutoStart = true;
@@ -186,7 +190,7 @@ namespace Winmarchy.Models
                             if (cfg.PomodoroBreakMinutes < 1 || cfg.PomodoroBreakMinutes > 60) cfg.PomodoroBreakMinutes = 5;
 
                             // Migrate older config files cleanly
-                            if (cfg.ConfigVersion < 5)
+                            if (cfg.ConfigVersion < 6)
                             {
                                 if (cfg.ConfigVersion < 2)
                                 {
@@ -203,8 +207,12 @@ namespace Winmarchy.Models
                                 {
                                     cfg.ShowMusicModule = true;
                                 }
-                                cfg.ShowPomodoroModule = true;
-                                cfg.ConfigVersion = 5;
+                                if (cfg.ConfigVersion < 5)
+                                {
+                                    cfg.ShowPomodoroModule = true;
+                                }
+                                cfg.ShowWhatsAppModule = true;
+                                cfg.ConfigVersion = 6;
                                 cfg.Save();
                             }
 
@@ -218,7 +226,7 @@ namespace Winmarchy.Models
                 // Fall back to defaults on corrupted config
             }
 
-            var defaults = new BarConfig { ConfigVersion = 5 };
+            var defaults = new BarConfig { ConfigVersion = 6 };
             defaults.Save();
             return defaults;
         }
