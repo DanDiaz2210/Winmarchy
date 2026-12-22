@@ -114,7 +114,7 @@ namespace Winmarchy.Models
             ShowBluetoothBatteryPercent = true;
             ShowMusicModule = true;
             ShowPomodoroModule = true;
-            ShowWhatsAppModule = true;
+            ShowWhatsAppModule = IsWhatsAppWidgetInstalled();
             PomodoroFocusMinutes = 25;
             PomodoroBreakMinutes = 5;
             PomodoroAutoStart = true;
@@ -127,6 +127,22 @@ namespace Winmarchy.Models
             CompactExplorer = false;
             MaxInlineApps = 6;
             Opacity = 1.0;
+        }
+
+        private static bool IsWhatsAppWidgetInstalled()
+        {
+            try
+            {
+                string exe = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "whatsapp-widget-win",
+                    "WhatsAppTray.exe");
+                return File.Exists(exe);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static string ConfigDirectory
@@ -211,7 +227,7 @@ namespace Winmarchy.Models
                                 {
                                     cfg.ShowPomodoroModule = true;
                                 }
-                                cfg.ShowWhatsAppModule = true;
+                                cfg.ShowWhatsAppModule = IsWhatsAppWidgetInstalled();
                                 cfg.ConfigVersion = 6;
                                 cfg.Save();
                             }
