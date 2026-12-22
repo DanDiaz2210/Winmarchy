@@ -1445,8 +1445,29 @@ namespace Winmarchy.Views
 
             // Themes submenu
             var themeMenu = new MenuItem { Header = "Tema de Winmarchy" };
+            var darkHeader = new MenuItem { Header = "Oscuros", IsEnabled = false, FontSize = 10, FontWeight = FontWeights.SemiBold };
+            darkHeader.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "ThemeMuted");
+            themeMenu.Items.Add(darkHeader);
             foreach (var preset in ThemePalette.Presets)
             {
+                if (preset.IsLight) continue;
+                var captured = preset;
+                var item = new MenuItem
+                {
+                    Header = preset.Name,
+                    IsCheckable = true,
+                    IsChecked = string.Equals(_app.Config.Theme, preset.Id, StringComparison.OrdinalIgnoreCase)
+                };
+                item.Click += (s, e) => _app.ApplyTheme(captured.Id);
+                themeMenu.Items.Add(item);
+            }
+            themeMenu.Items.Add(new Separator());
+            var lightHeader = new MenuItem { Header = "Claros", IsEnabled = false, FontSize = 10, FontWeight = FontWeights.SemiBold };
+            lightHeader.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "ThemeMuted");
+            themeMenu.Items.Add(lightHeader);
+            foreach (var preset in ThemePalette.Presets)
+            {
+                if (!preset.IsLight) continue;
                 var captured = preset;
                 var item = new MenuItem
                 {

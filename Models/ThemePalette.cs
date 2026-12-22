@@ -8,6 +8,7 @@ namespace Winmarchy.Models
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        public bool IsLight { get; set; }
         public string Background { get; set; }
         public string Surface { get; set; }
         public string SurfaceHover { get; set; }
@@ -195,6 +196,188 @@ namespace Winmarchy.Models
                 Red = "#eb6f92",
                 Purple = "#c4a7e7",
                 Cyan = "#31748f"
+            },
+            // Gentleman Dark (exact palettes from kattsushi/omarchy-gentleman-theme-*)
+            new ThemePalette
+            {
+                Id = "gentleman-cute",
+                Name = "Gentleman Cute",
+                IsLight = false,
+                Background = "#1a1218",
+                Surface = "#140d12",
+                SurfaceHover = "#342230",
+                Border = "#2a1b26",
+                Foreground = "#f6eff3",
+                Muted = "#a8889d",
+                Accent = "#f095c8",
+                Green = "#b4e7c7",
+                Yellow = "#f2b86d",
+                Red = "#ff718f",
+                Purple = "#ffb1dd",
+                Cyan = "#a9c7ee"
+            },
+            new ThemePalette
+            {
+                Id = "gentleman-sexy",
+                Name = "Gentleman Sexy",
+                IsLight = false,
+                Background = "#1a1218",
+                Surface = "#140d12",
+                SurfaceHover = "#342230",
+                Border = "#2e1624",
+                Foreground = "#f6eff3",
+                Muted = "#a68295",
+                Accent = "#f43888",
+                Green = "#b4e7c7",
+                Yellow = "#f2b86d",
+                Red = "#ff718f",
+                Purple = "#c49bff",
+                Cyan = "#f095c8"
+            },
+            // Light Themes
+            new ThemePalette
+            {
+                Id = "gentleman-cute-light",
+                Name = "Gentleman Cute Light",
+                IsLight = true,
+                Background = "#fbf4f8",
+                Surface = "#f4e7ef",
+                SurfaceHover = "#ead3e1",
+                Border = "#dfc0d3",
+                Foreground = "#2e1c28",
+                Muted = "#7c5d70",
+                Accent = "#c94d93",
+                Green = "#2b8a5b",
+                Yellow = "#b5721c",
+                Red = "#d6335c",
+                Purple = "#9a4ea8",
+                Cyan = "#3b6fa8"
+            },
+            new ThemePalette
+            {
+                Id = "gentleman-sexy-light",
+                Name = "Gentleman Sexy Light",
+                IsLight = true,
+                Background = "#fdf5f8",
+                Surface = "#f6e8ee",
+                SurfaceHover = "#eed2df",
+                Border = "#e3bccc",
+                Foreground = "#2a1520",
+                Muted = "#7e586b",
+                Accent = "#d4196a",
+                Green = "#278557",
+                Yellow = "#b56e18",
+                Red = "#d92b57",
+                Purple = "#7c47d6",
+                Cyan = "#c24285"
+            },
+            new ThemePalette
+            {
+                Id = "catppuccin-latte",
+                Name = "Catppuccin Latte",
+                IsLight = true,
+                Background = "#eff1f5",
+                Surface = "#e6e9ef",
+                SurfaceHover = "#ccd0da",
+                Border = "#bcc0cc",
+                Foreground = "#4c4f69",
+                Muted = "#7c7f93",
+                Accent = "#1e66f5",
+                Green = "#40a02b",
+                Yellow = "#df8e1d",
+                Red = "#d20f39",
+                Purple = "#8839ef",
+                Cyan = "#179299"
+            },
+            new ThemePalette
+            {
+                Id = "tokyo-night-day",
+                Name = "Tokyo Night Day",
+                IsLight = true,
+                Background = "#e1e2e7",
+                Surface = "#d5d6db",
+                SurfaceHover = "#c4c8da",
+                Border = "#b4b5b9",
+                Foreground = "#343b58",
+                Muted = "#6172b0",
+                Accent = "#2e7de9",
+                Green = "#587539",
+                Yellow = "#8c6c3e",
+                Red = "#f52a65",
+                Purple = "#9854f1",
+                Cyan = "#007197"
+            },
+            new ThemePalette
+            {
+                Id = "everforest-light",
+                Name = "Everforest Light",
+                IsLight = true,
+                Background = "#fdf6e3",
+                Surface = "#f4f0d9",
+                SurfaceHover = "#e6e2cc",
+                Border = "#d3c6aa",
+                Foreground = "#5c6a72",
+                Muted = "#829181",
+                Accent = "#8da101",
+                Green = "#8da101",
+                Yellow = "#dfa000",
+                Red = "#f85552",
+                Purple = "#df69ba",
+                Cyan = "#35a77c"
+            },
+            new ThemePalette
+            {
+                Id = "rose-pine-dawn",
+                Name = "Rosé Pine Dawn",
+                IsLight = true,
+                Background = "#faf4ed",
+                Surface = "#fffaf3",
+                SurfaceHover = "#f2e9e1",
+                Border = "#dfdad9",
+                Foreground = "#575279",
+                Muted = "#797593",
+                Accent = "#907aa9",
+                Green = "#286983",
+                Yellow = "#ea9d34",
+                Red = "#b4637a",
+                Purple = "#907aa9",
+                Cyan = "#56949f"
+            },
+            new ThemePalette
+            {
+                Id = "gruvbox-light",
+                Name = "Gruvbox Light",
+                IsLight = true,
+                Background = "#fbf1c7",
+                Surface = "#f2e5bc",
+                SurfaceHover = "#ebdbb2",
+                Border = "#d5c4a1",
+                Foreground = "#3c3836",
+                Muted = "#7c6f64",
+                Accent = "#458588",
+                Green = "#79740e",
+                Yellow = "#b57614",
+                Red = "#cc241d",
+                Purple = "#b16286",
+                Cyan = "#427b58"
+            },
+            new ThemePalette
+            {
+                Id = "one-light",
+                Name = "One Light",
+                IsLight = true,
+                Background = "#fafafa",
+                Surface = "#f0f0f1",
+                SurfaceHover = "#e5e5e6",
+                Border = "#d4d4d6",
+                Foreground = "#383a42",
+                Muted = "#696c77",
+                Accent = "#4078f2",
+                Green = "#50a14f",
+                Yellow = "#c18401",
+                Red = "#e45649",
+                Purple = "#a626a4",
+                Cyan = "#0184bc"
             }
         };
 
