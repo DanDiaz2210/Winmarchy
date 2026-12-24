@@ -59,21 +59,34 @@ export function renderMessageHtml(msg, { isGroup = false } = {}) {
 
   let bodyHtml = '';
 
-  if (msg.type === 'image' || msg.type === 'sticker') {
+  if (msg.type === 'image' || msg.type === 'sticker' || msg.type === 'video') {
     if (msg.media?.filename) {
       const safeFile = escapeHtml(msg.media.filename);
       const safeCaption = escapeHtml(msg.text || '');
-      bodyHtml += `<div class="bubble-img-wrap"><img class="bubble-img" src="/api/media/${encodeURIComponent(
-        msg.media.filename
-      )}" data-lightbox-file="${safeFile}" data-lightbox-caption="${safeCaption}" alt="Image" loading="lazy" /></div>`;
+      if (msg.type === 'video') {
+        bodyHtml += `<div class="bubble-img-wrap"><video class="bubble-video" controls preload="metadata" src="/api/media/${encodeURIComponent(
+          msg.media.filename
+        )}"></video></div>`;
+      } else {
+        bodyHtml += `<div class="bubble-img-wrap"><img class="bubble-img" src="/api/media/${encodeURIComponent(
+          msg.media.filename
+        )}" data-lightbox-file="${safeFile}" data-lightbox-caption="${safeCaption}" alt="Image" loading="lazy" /></div>`;
+      }
     } else {
-      bodyHtml += `<div class="bubble-media-pending">Loading image...</div>`;
+      const label = msg.type === 'video' ? 'video' : msg.type === 'sticker' ? 'sticker' : 'imagen';
+      const thumbHtml = msg.thumbnail
+        ? `<img class="bubble-thumb" src="data:image/jpeg;base64,${escapeHtml(msg.thumbnail)}" alt="Preview" />`
+        : '';
+      bodyHtml += `<div class="bubble-preview-wrap">
+        ${thumbHtml}
+        <button class="btn-download-media" type="button" data-download-msg="${escapeHtml(msg.id)}">⬇ Cargar ${label}</button>
+      </div>`;
     }
     if (msg.text) {
       bodyHtml += `<div class="bubble-text">${escapeHtml(msg.text)}</div>`;
     }
   } else if (msg.type === 'audio') {
-    const label = msg.ptt ? 'Voice note' : 'Audio';
+    const label = msg.ptt ? 'Nota de voz' : 'Audio';
     const dur = formatDuration(msg.seconds);
     if (msg.media?.filename) {
       bodyHtml += `<div class="audio-box">
@@ -81,7 +94,13 @@ export function renderMessageHtml(msg, { isGroup = false } = {}) {
         <audio controls preload="metadata" src="/api/media/${encodeURIComponent(msg.media.filename)}"></audio>
       </div>`;
     } else {
-      bodyHtml += `<div class="bubble-media-pending">Loading ${label.toLowerCase()} (${dur})...</div>`;
+      bodyHtml += `<button class="btn-download-media" type="button" data-download-msg="${escapeHtml(msg.id)}">▶ Cargar ${label.toLowerCase()} (${dur})</button>`;
+    }
+  } else if (msg.type === 'document') {
+    if (msg.media?.filename) {
+      bodyHtml += `<div class="bubble-text">📄 ${escapeHtml(msg.text || 'Documento')}</div>`;
+    } else {
+      bodyHtml += `<button class="btn-download-media" type="button" data-download-msg="${escapeHtml(msg.id)}">⬇ ${escapeHtml(msg.text || 'Descargar archivo')}</button>`;
     }
   } else {
     bodyHtml += `<div class="bubble-text">${escapeHtml(msg.text || `[${msg.type || 'message'}]`)}</div>`;
@@ -420,7 +439,29 @@ function initApp() {
     }
   });
 
-  els.messagesList.addEventListener('click', (e) => {
+  els.messagesList.addEventListener('click', async (e) => {
+    const dlBtn = e.target.closest('button[data-download-msg]');
+    if (dlBtn && uiState.activeJid) {
+      const msgId = dlBtn.dataset.downloadMsg;
+      const origText = dlBtn.textContent;
+      dlBtn.disabled = true;
+      dlBtn.textContent = 'Descargando...';
+      try {
+        const res = await api(
+          `/api/chats/${encodeURIComponent(uiState.activeJid)}/messages/${encodeURIComponent(msgId)}/download`,
+          { method: 'POST' }
+        );
+        if (res?.message) {
+          appendOrReplaceMessage(res.message);
+        }
+      } catch (err) {
+        dlBtn.disabled = false;
+        dlBtn.textContent = origText;
+        showToast(err.message || 'No se pudo descargar el recurso');
+      }
+      return;
+    }
+
     const img = e.target.closest('img[data-lightbox-file]');
     if (img) {
       openLightbox(img.dataset.lightboxFile, img.dataset.lightboxCaption || '');

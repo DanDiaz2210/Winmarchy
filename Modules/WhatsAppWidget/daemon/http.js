@@ -347,6 +347,23 @@ export function createHttpServer({
       return;
     }
 
+    // On-demand media download: POST /api/chats/:jid/messages/:msgId/download
+    const downloadMatch = /^\/api\/chats\/([^/]+)\/messages\/([^/]+)\/download$/.exec(pathname);
+    if (downloadMatch && req.method === 'POST') {
+      let jid;
+      let msgId;
+      try {
+        jid = decodeURIComponent(downloadMatch[1]);
+        msgId = decodeURIComponent(downloadMatch[2]);
+      } catch {
+        sendJson(res, 400, { error: 'Invalid chat or message encoding' });
+        return;
+      }
+      const message = await bridge.downloadMedia(jid, msgId);
+      sendJson(res, 200, { ok: true, message });
+      return;
+    }
+
     // Chat-specific routes: /api/chats/:jid/(messages|read|image)
     const chatMatch = /^\/api\/chats\/([^/]+)\/(messages|read|image)$/.exec(pathname);
     if (chatMatch) {

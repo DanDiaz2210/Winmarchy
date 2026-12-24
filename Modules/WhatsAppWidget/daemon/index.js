@@ -160,6 +160,66 @@ export async function startDaemon({
       const savedMedia = store.saveMediaFile(id, buffer, mimetype);
       return store.attachMedia(jid, id, savedMedia) || msg;
     },
+    async downloadMedia(jid, msgId) {
+      if (!baileys || !sock || status.state !== 'connected') {
+        throw Object.assign(new Error('WhatsApp is not connected'), { statusCode: 503 });
+      }
+      const existing = store.getMessage(jid, msgId);
+      if (!existing) {
+        throw Object.assign(new Error('Message not found'), { statusCode: 404 });
+      }
+      if (existing.media?.filename && fs.existsSync(store.getMediaPath(existing.media.filename) || '')) {
+        const { mediaRef: _omit, ...clean } = existing;
+        return clean;
+      }
+
+      let waMsg = rawMessages.get(msgId);
+      if (!waMsg && existing.mediaRef?.kind) {
+        const ref = existing.mediaRef;
+        const mediaObj = {
+          url: ref.url || undefined,
+          directPath: ref.directPath || undefined,
+          mediaKey: ref.mediaKey ? Buffer.from(ref.mediaKey, 'base64') : undefined,
+          fileSha256: ref.fileSha256 ? Buffer.from(ref.fileSha256, 'base64') : undefined,
+          fileEncSha256: ref.fileEncSha256 ? Buffer.from(ref.fileEncSha256, 'base64') : undefined,
+          fileLength: ref.fileLength || undefined,
+          mimetype: ref.mimetype || existing.mimetype || undefined
+        };
+        waMsg = {
+          key: {
+            id: existing.id,
+            remoteJid: existing.jid,
+            fromMe: existing.fromMe,
+            ...(existing.participant ? { participant: existing.participant } : {})
+          },
+          message: {
+            [ref.kind]: mediaObj
+          }
+        };
+      }
+
+      if (!waMsg) {
+        throw Object.assign(new Error('Media metadata unavailable for this message'), { statusCode: 404 });
+      }
+
+      const buffer = await baileys.downloadMediaMessage(
+        waMsg,
+        'buffer',
+        {},
+        {
+          logger,
+          reuploadRequest: (m) => sock.updateMediaMessage(m)
+        }
+      );
+      if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+        throw Object.assign(new Error('Downloaded media is empty'), { statusCode: 502 });
+      }
+      const saved = store.saveMediaFile(existing.id, buffer, existing.mimetype);
+      const updated = store.attachMedia(existing.jid, existing.id, saved);
+      const { mediaRef: _omit, ...cleanUpdated } = updated || existing;
+      httpServer.broadcast('media', { jid: existing.jid, message: cleanUpdated });
+      return cleanUpdated;
+    },
     async markRead(_jid, keys) {
       if (!sock || status.state !== 'connected' || !keys?.length) return;
       try {
@@ -654,7 +714,7 @@ export async function startDaemon({
           notify: isRealtime && !saved.fromMe,
           unreadTotal: store.getTotalUnread()
         });
-        if (saved.hasMedia) {
+        if (isRealtime && saved.hasMedia) {
           void downloadAndAttachMedia(waMsg, saved);
         }
       }

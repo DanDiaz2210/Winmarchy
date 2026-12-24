@@ -4,6 +4,13 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.7] - 2026-12-24
+
+### Añadido
+- **Vista previa y descarga bajo demanda de imágenes, videos, audios y documentos**:
+  - Guarda la vista previa (`jpegThumbnail`) y los metadatos ligeros (`mediaRef`) de mensajes del historial sin descargar archivos pesados automáticamente.
+  - En la UI muestra la vista previa difuminada con un botón **"⬇ Cargar imagen / video / audio"** para descargar el recurso al hacer clic (`POST /api/chats/:jid/messages/:msgId/download`).
+
 ## [1.3.6] - 2026-12-24
 
 ### Corregido

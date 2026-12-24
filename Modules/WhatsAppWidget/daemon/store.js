@@ -59,6 +59,30 @@ function unwrapMessageContent(message) {
   return current;
 }
 
+function toBase64IfBinary(val) {
+  if (!val) return null;
+  if (typeof val === 'string') return val;
+  if (Buffer.isBuffer(val)) return val.toString('base64');
+  if (val instanceof Uint8Array) return Buffer.from(val).toString('base64');
+  return null;
+}
+
+function buildMediaRef(kind, mediaObj) {
+  if (!mediaObj || typeof mediaObj !== 'object') return null;
+  const mediaKey = toBase64IfBinary(mediaObj.mediaKey);
+  if (!mediaKey && !mediaObj.url && !mediaObj.directPath) return null;
+  return {
+    kind,
+    url: mediaObj.url || null,
+    directPath: mediaObj.directPath || null,
+    mediaKey,
+    fileSha256: toBase64IfBinary(mediaObj.fileSha256),
+    fileEncSha256: toBase64IfBinary(mediaObj.fileEncSha256),
+    fileLength: mediaObj.fileLength ? Number(mediaObj.fileLength) : null,
+    mimetype: mediaObj.mimetype || null
+  };
+}
+
 export function extractMessageInfo(waMsg) {
   if (!waMsg || !waMsg.key) return null;
   const jid = waMsg.key.remoteJid;
@@ -76,6 +100,8 @@ export function extractMessageInfo(waMsg) {
   let hasMedia = false;
   let ptt = false;
   let seconds = 0;
+  let thumbnail = null;
+  let mediaRef = null;
 
   if (typeof content.conversation === 'string') {
     type = 'text';
@@ -88,24 +114,33 @@ export function extractMessageInfo(waMsg) {
     text = content.imageMessage.caption || '';
     mimetype = content.imageMessage.mimetype || 'image/jpeg';
     hasMedia = true;
+    thumbnail = toBase64IfBinary(content.imageMessage.jpegThumbnail);
+    mediaRef = buildMediaRef('imageMessage', content.imageMessage);
   } else if (content.audioMessage) {
     type = 'audio';
     mimetype = content.audioMessage.mimetype || 'audio/ogg; codecs=opus';
     ptt = Boolean(content.audioMessage.ptt);
     seconds = Number(content.audioMessage.seconds || 0);
     hasMedia = true;
+    mediaRef = buildMediaRef('audioMessage', content.audioMessage);
   } else if (content.stickerMessage) {
     type = 'sticker';
     mimetype = content.stickerMessage.mimetype || 'image/webp';
     hasMedia = true;
+    mediaRef = buildMediaRef('stickerMessage', content.stickerMessage);
   } else if (content.videoMessage) {
     type = 'video';
     text = content.videoMessage.caption || '';
     mimetype = content.videoMessage.mimetype || 'video/mp4';
+    hasMedia = true;
+    thumbnail = toBase64IfBinary(content.videoMessage.jpegThumbnail);
+    mediaRef = buildMediaRef('videoMessage', content.videoMessage);
   } else if (content.documentMessage) {
     type = 'document';
     text = content.documentMessage.caption || content.documentMessage.fileName || '[Document]';
     mimetype = content.documentMessage.mimetype || 'application/octet-stream';
+    hasMedia = true;
+    mediaRef = buildMediaRef('documentMessage', content.documentMessage);
   } else if (content.reactionMessage) {
     return null;
   } else {
@@ -125,6 +160,8 @@ export function extractMessageInfo(waMsg) {
     hasMedia,
     ptt,
     seconds,
+    thumbnail,
+    mediaRef,
     media: null
   };
 }
@@ -507,9 +544,18 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
       .slice(0, limit);
   }
 
+  function getMessage(jid, msgId) {
+    const list = state.messages[jid] || [];
+    return list.find((m) => m.id === msgId) || null;
+  }
+
   function getMessages(jid, limit = 60) {
     const list = state.messages[jid] || [];
-    return list.slice(-limit);
+    return list.slice(-limit).map((m) => {
+      if (!m || !m.mediaRef) return m;
+      const { mediaRef: _omit, ...rest } = m;
+      return rest;
+    });
   }
 
   function getTotalUnread() {
@@ -585,6 +631,7 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
     getMediaPath,
     markChatRead,
     getChats,
+    getMessage,
     getMessages,
     getTotalUnread,
     getLastIncoming,
