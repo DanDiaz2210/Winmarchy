@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
@@ -103,6 +104,7 @@ namespace Winmarchy.Services
 
         private readonly object _sync = new object();
         private readonly Timer _pollTimer;
+        private readonly Timer _focusWatchTimer;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
 
         private string _runtimeDir;
@@ -112,6 +114,9 @@ namespace Winmarchy.Services
         private bool _disposed;
         private volatile bool _pollBusy;
         private bool _hasPolled;
+        private bool _sawWidgetFocused;
+        private DateTime _watchStartedUtc = DateTime.MinValue;
+        private DateTime _lastAutoHiddenUtc = DateTime.MinValue;
         private WhatsAppState _currentState = new WhatsAppState();
 
         public event Action<WhatsAppState> StateChanged;
@@ -121,6 +126,7 @@ namespace Winmarchy.Services
             LoadRuntimeConfig();
             _currentState.Installed = File.Exists(_trayExePath);
             _pollTimer = new Timer(OnPollTick, null, Timeout.Infinite, Timeout.Infinite);
+            _focusWatchTimer = new Timer(OnFocusWatchTick, null, Timeout.Infinite, Timeout.Infinite);
         }
 
         public string RuntimeDir
@@ -163,10 +169,15 @@ namespace Winmarchy.Services
         public void TogglePanel()
         {
             if (_disposed) return;
+            if ((DateTime.UtcNow - _lastAutoHiddenUtc).TotalMilliseconds < 350)
+            {
+                return;
+            }
             LoadRuntimeConfig();
 
             if (TrySignalEvent(ToggleEventName))
             {
+                StartFocusWatch();
                 ScheduleQuickPoll(600);
                 return;
             }
@@ -183,6 +194,7 @@ namespace Winmarchy.Services
                         UseShellExecute = true
                     };
                     Process.Start(psi);
+                    StartFocusWatch();
                     ScheduleQuickPoll(1200);
                 }
                 catch { }
@@ -461,10 +473,124 @@ namespace Winmarchy.Services
             }
         }
 
+        private void StartFocusWatch()
+        {
+            _sawWidgetFocused = false;
+            _watchStartedUtc = DateTime.UtcNow;
+            try { _focusWatchTimer.Change(250, 150); } catch { }
+        }
+
+        private void StopFocusWatch()
+        {
+            try { _focusWatchTimer.Change(Timeout.Infinite, Timeout.Infinite); } catch { }
+        }
+
+        private void OnFocusWatchTick(object state)
+        {
+            if (_disposed) return;
+            try
+            {
+                IntPtr widgetHwnd = FindVisibleWidgetWindow();
+                if (widgetHwnd == IntPtr.Zero)
+                {
+                    if ((DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 2500)
+                    {
+                        StopFocusWatch();
+                    }
+                    return;
+                }
+
+                IntPtr fg = GetForegroundWindow();
+                bool isWidgetFocused = IsWidgetWindowOrChild(fg, widgetHwnd);
+
+                if (isWidgetFocused)
+                {
+                    _sawWidgetFocused = true;
+                    return;
+                }
+
+                if (_sawWidgetFocused || (DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 1200)
+                {
+                    StopFocusWatch();
+                    _lastAutoHiddenUtc = DateTime.UtcNow;
+                    TrySignalEvent(ToggleEventName);
+                    ScheduleQuickPoll(300);
+                }
+            }
+            catch { }
+        }
+
+        private static bool IsWidgetWindowOrChild(IntPtr fg, IntPtr widgetHwnd)
+        {
+            if (fg == IntPtr.Zero) return false;
+            if (fg == widgetHwnd) return true;
+
+            const uint GA_ROOTOWNER = 3;
+            IntPtr root = GetAncestor(fg, GA_ROOTOWNER);
+            if (root == widgetHwnd) return true;
+
+            uint pid;
+            GetWindowThreadProcessId(fg, out pid);
+            string proc = GetProcessNameSafe(pid);
+            return string.Equals(proc, "WhatsAppTray", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static IntPtr FindVisibleWidgetWindow()
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows((hwnd, lParam) =>
+            {
+                if (!IsWindowVisible(hwnd)) return true;
+                uint pid;
+                GetWindowThreadProcessId(hwnd, out pid);
+                if (string.Equals(GetProcessNameSafe(pid), "WhatsAppTray", StringComparison.OrdinalIgnoreCase))
+                {
+                    found = hwnd;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        private static string GetProcessNameSafe(uint pid)
+        {
+            try
+            {
+                using (var p = Process.GetProcessById((int)pid))
+                {
+                    return p.ProcessName;
+                }
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
+            StopFocusWatch();
+            try { _focusWatchTimer.Dispose(); } catch { }
             try { _pollTimer.Change(Timeout.Infinite, Timeout.Infinite); } catch { }
             try { _pollTimer.Dispose(); } catch { }
         }
