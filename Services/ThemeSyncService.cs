@@ -62,10 +62,11 @@ namespace Winmarchy.Services
 
             ApplyWindowsAccentAndDarkMode(theme);
             ApplyExplorerCompactMode(compactExplorer);
-            WriteAlacrittyConfig(theme);
-            SyncWindowsTerminal(theme);
-            WriteOhMyPoshTheme(theme);
-            WriteAndHookPowerShellProfile(theme);
+            ThemePalette terminalTheme = theme.ResolveDarkPalette();
+            WriteAlacrittyConfig(terminalTheme);
+            SyncWindowsTerminal(terminalTheme);
+            WriteOhMyPoshTheme(terminalTheme);
+            WriteAndHookPowerShellProfile(terminalTheme);
             WritePresets(theme);
         }
 
@@ -313,9 +314,10 @@ namespace Winmarchy.Services
             {
                 Color accent = ColorTranslator.FromHtml(theme.Accent);
                 int abgrAccent = unchecked((int)(0xFF000000u | ((uint)accent.B << 16) | ((uint)accent.G << 8) | accent.R));
+                int lightVal = theme.IsLight ? 1 : 0;
 
-                WriteRegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 0);
-                WriteRegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0);
+                WriteRegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", lightVal);
+                WriteRegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", lightVal);
                 WriteRegInt(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
 
                 // Keep ColorPrevalence = 0 so Windows NEVER tints titlebar headers (mRemoteNG, etc.)
@@ -332,6 +334,8 @@ namespace Winmarchy.Services
 
         public void WriteAlacrittyConfig(ThemePalette theme)
         {
+            if (theme == null) return;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "alacritty");
@@ -354,7 +358,7 @@ namespace Winmarchy.Services
                 sb.AppendLine("decorations = \"Full\"");
                 sb.AppendLine("opacity = 0.97");
                 sb.AppendLine("dynamic_title = true");
-                sb.AppendLine("decorations_theme_variant = \"Dark\"");
+                sb.AppendLine("decorations_theme_variant = \"" + (theme.IsLight ? "Light" : "Dark") + "\"");
                 sb.AppendLine();
                 sb.AppendLine("[scrolling]");
                 sb.AppendLine("history = 10000");
@@ -382,14 +386,14 @@ namespace Winmarchy.Services
                 sb.AppendLine("background = \"" + theme.SurfaceHover + "\"");
                 sb.AppendLine();
                 sb.AppendLine("[colors.normal]");
-                sb.AppendLine("black = \"" + theme.Surface + "\"");
+                sb.AppendLine("black = \"" + (theme.IsLight ? theme.Foreground : theme.Surface) + "\"");
                 sb.AppendLine("red = \"" + theme.Red + "\"");
                 sb.AppendLine("green = \"" + theme.Green + "\"");
                 sb.AppendLine("yellow = \"" + theme.Yellow + "\"");
                 sb.AppendLine("blue = \"" + theme.Accent + "\"");
                 sb.AppendLine("magenta = \"" + theme.Purple + "\"");
                 sb.AppendLine("cyan = \"" + theme.Cyan + "\"");
-                sb.AppendLine("white = \"" + theme.Foreground + "\"");
+                sb.AppendLine("white = \"" + (theme.IsLight ? theme.Surface : theme.Foreground) + "\"");
                 sb.AppendLine();
                 sb.AppendLine("[colors.bright]");
                 sb.AppendLine("black = \"" + theme.Muted + "\"");
@@ -399,7 +403,7 @@ namespace Winmarchy.Services
                 sb.AppendLine("blue = \"" + theme.Accent + "\"");
                 sb.AppendLine("magenta = \"" + theme.Purple + "\"");
                 sb.AppendLine("cyan = \"" + theme.Cyan + "\"");
-                sb.AppendLine("white = \"#ffffff\"");
+                sb.AppendLine("white = \"" + (theme.IsLight ? theme.Background : "#ffffff") + "\"");
 
                 File.WriteAllText(tomlPath, sb.ToString(), new UTF8Encoding(false));
             }
@@ -408,6 +412,8 @@ namespace Winmarchy.Services
 
         public bool SyncWindowsTerminal(ThemePalette theme)
         {
+            if (theme == null) return false;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 string settingsPath = FindWindowsTerminalSettingsPath();
@@ -444,14 +450,14 @@ namespace Winmarchy.Services
                     { "foreground", theme.Foreground },
                     { "cursorColor", theme.Accent },
                     { "selectionBackground", theme.SurfaceHover },
-                    { "black", theme.Surface },
+                    { "black", theme.IsLight ? theme.Foreground : theme.Surface },
                     { "red", theme.Red },
                     { "green", theme.Green },
                     { "yellow", theme.Yellow },
                     { "blue", theme.Accent },
                     { "purple", theme.Purple },
                     { "cyan", theme.Cyan },
-                    { "white", theme.Foreground },
+                    { "white", theme.IsLight ? theme.Surface : theme.Foreground },
                     { "brightBlack", theme.Muted },
                     { "brightRed", theme.Red },
                     { "brightGreen", theme.Green },
@@ -459,13 +465,13 @@ namespace Winmarchy.Services
                     { "brightBlue", theme.Accent },
                     { "brightPurple", theme.Purple },
                     { "brightCyan", theme.Cyan },
-                    { "brightWhite", "#ffffff" }
+                    { "brightWhite", theme.IsLight ? theme.Background : "#ffffff" }
                 };
                 schemesList.Add(newScheme);
                 root["schemes"] = schemesList;
 
                 // Minimal Omarchy window styling
-                root["theme"] = "dark";
+                root["theme"] = theme.IsLight ? "light" : "dark";
                 root["alwaysShowTabs"] = false;
                 root["showTabsInTitlebar"] = true;
                 root["tabWidthMode"] = "compact";
@@ -509,6 +515,8 @@ namespace Winmarchy.Services
 
         public void WriteOhMyPoshTheme(ThemePalette theme)
         {
+            if (theme == null) return;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 Directory.CreateDirectory(BarConfig.ConfigDirectory);
@@ -554,6 +562,8 @@ namespace Winmarchy.Services
 
         public void WriteAndHookPowerShellProfile(ThemePalette theme)
         {
+            if (theme == null) return;
+            theme = theme.ResolveDarkPalette();
             try
             {
                 Directory.CreateDirectory(BarConfig.ConfigDirectory);
@@ -713,7 +723,7 @@ namespace Winmarchy.Services
 
                 // 3. Obsidian CSS Snippet
                 string obsidianCss = "/* Winmarchy Synced Obsidian Snippet (" + theme.Name + ") */\n" +
-                    ".theme-dark {\n" +
+                    (theme.IsLight ? ".theme-light {\n" : ".theme-dark {\n") +
                     "  --background-primary: " + theme.Background + ";\n" +
                     "  --background-primary-alt: " + theme.Surface + ";\n" +
                     "  --background-secondary: " + theme.Surface + ";\n" +

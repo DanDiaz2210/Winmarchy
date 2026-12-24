@@ -96,6 +96,10 @@ namespace Winmarchy.Views
             {
                 _app.Pomodoro.StateChanged += OnPomodoroStateChanged;
             }
+            if (_app.WhatsApp != null)
+            {
+                _app.WhatsApp.StateChanged += OnWhatsAppStateChanged;
+            }
 
             _musicBars = new[] { MusicBar0, MusicBar1, MusicBar2, MusicBar3, MusicBar4 };
             _musicHideControlsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
@@ -132,6 +136,7 @@ namespace Winmarchy.Views
             UpdateNotificationsBadge();
             RefreshMusicModule();
             RefreshPomodoroModule();
+            RefreshWhatsAppModule();
 
             _fastTimer.Start();
             _slowTimer.Start();
@@ -165,6 +170,10 @@ namespace Winmarchy.Views
             {
                 _app.Pomodoro.StateChanged -= OnPomodoroStateChanged;
             }
+            if (_app.WhatsApp != null)
+            {
+                _app.WhatsApp.StateChanged -= OnWhatsAppStateChanged;
+            }
             try { if (_calendarPopup != null) _calendarPopup.Close(); } catch { }
             try { if (_trayAppsPopup != null) _trayAppsPopup.Close(); } catch { }
             try { if (_foregroundAppsPopup != null) _foregroundAppsPopup.Close(); } catch { }
@@ -190,6 +199,124 @@ namespace Winmarchy.Views
             UpdateNotificationsBadge();
             RefreshMusicModule();
             RefreshPomodoroModule();
+            RefreshWhatsAppModule();
+        }
+
+        // ===================== WHATSAPP WIDGET MODULE (whatsapp-widget-win) =====================
+        public void RefreshWhatsAppModule()
+        {
+            if (_isShuttingDown) return;
+            var state = (_app.Config.ShowWhatsAppModule && _app.WhatsApp != null)
+                ? _app.WhatsApp.GetState()
+                : null;
+            ApplyWhatsAppBarState(state);
+        }
+
+        private void OnWhatsAppStateChanged(WhatsAppState state)
+        {
+            if (_isShuttingDown) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_isShuttingDown) return;
+                ApplyWhatsAppBarState(_app.Config.ShowWhatsAppModule ? state : null);
+            }));
+        }
+
+        private void ApplyWhatsAppBarState(WhatsAppState state)
+        {
+            bool show = _app.Config.ShowWhatsAppModule && state != null;
+            if (!show)
+            {
+                WhatsAppButton.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            WhatsAppButton.Visibility = Visibility.Visible;
+            WhatsAppButton.ToolTip = state.TooltipText;
+
+            var green = (Brush)Application.Current.Resources["ThemeGreen"];
+            var yellow = (Brush)Application.Current.Resources["ThemeYellow"];
+            var muted = (Brush)Application.Current.Resources["ThemeMuted"];
+
+            if (!state.Installed)
+            {
+                WhatsAppIcon.Foreground = muted;
+                WhatsAppBadge.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (state.ConnectionState == "connected")
+            {
+                WhatsAppIcon.Foreground = green;
+                if (state.UnreadTotal > 0)
+                {
+                    WhatsAppBadge.Text = state.UnreadTotal > 99 ? "99+" : state.UnreadTotal.ToString();
+                    WhatsAppBadge.Foreground = green;
+                    WhatsAppBadge.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    WhatsAppBadge.Visibility = Visibility.Collapsed;
+                }
+            }
+            else if (state.ConnectionState == "qr" || state.ConnectionState == "connecting")
+            {
+                WhatsAppIcon.Foreground = yellow;
+                WhatsAppBadge.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                WhatsAppIcon.Foreground = muted;
+                WhatsAppBadge.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void WhatsAppButton_MouseLeftDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            _app.CloseActivePopup();
+            if (_app.WhatsApp != null) _app.WhatsApp.TogglePanel();
+        }
+
+        private void WhatsAppButton_MouseRightUp(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            _app.CloseActivePopup();
+            if (_app.WhatsApp == null) return;
+
+            var state = _app.WhatsApp.GetState();
+            var menu = new ContextMenu();
+            _app.RegisterContextMenu(menu);
+
+            var toggleItem = new MenuItem { Header = "Abrir / ocultar WhatsApp" };
+            toggleItem.Click += (s, args) => _app.WhatsApp.TogglePanel();
+            menu.Items.Add(toggleItem);
+
+            if (!state.Running)
+            {
+                var startItem = new MenuItem { Header = "Iniciar en segundo plano" };
+                startItem.Click += (s, args) => _app.WhatsApp.StartBackground();
+                menu.Items.Add(startItem);
+            }
+            else
+            {
+                var stopItem = new MenuItem { Header = "Detener daemon de WhatsApp" };
+                stopItem.Click += (s, args) => _app.WhatsApp.StopWidget();
+                menu.Items.Add(stopItem);
+            }
+
+            var openDirItem = new MenuItem { Header = "Abrir carpeta local" };
+            openDirItem.Click += (s, args) => _app.WhatsApp.OpenRuntimeFolder();
+            menu.Items.Add(openDirItem);
+
+            menu.Items.Add(new Separator());
+
+            var hideItem = new MenuItem { Header = "Ocultar de la barra" };
+            hideItem.Click += (s, args) => _app.SetWhatsAppModuleEnabled(false);
+            menu.Items.Add(hideItem);
+
+            menu.PlacementTarget = WhatsAppButton;
+            menu.IsOpen = true;
         }
 
         // ===================== POMODORO MODULE (omarchy-bar-pomodoro port) =====================
@@ -1445,8 +1572,29 @@ namespace Winmarchy.Views
 
             // Themes submenu
             var themeMenu = new MenuItem { Header = "Tema de Winmarchy" };
+            var darkHeader = new MenuItem { Header = "Oscuros", IsEnabled = false, FontSize = 10, FontWeight = FontWeights.SemiBold };
+            darkHeader.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "ThemeMuted");
+            themeMenu.Items.Add(darkHeader);
             foreach (var preset in ThemePalette.Presets)
             {
+                if (preset.IsLight) continue;
+                var captured = preset;
+                var item = new MenuItem
+                {
+                    Header = preset.Name,
+                    IsCheckable = true,
+                    IsChecked = string.Equals(_app.Config.Theme, preset.Id, StringComparison.OrdinalIgnoreCase)
+                };
+                item.Click += (s, e) => _app.ApplyTheme(captured.Id);
+                themeMenu.Items.Add(item);
+            }
+            themeMenu.Items.Add(new Separator());
+            var lightHeader = new MenuItem { Header = "Claros", IsEnabled = false, FontSize = 10, FontWeight = FontWeights.SemiBold };
+            lightHeader.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "ThemeMuted");
+            themeMenu.Items.Add(lightHeader);
+            foreach (var preset in ThemePalette.Presets)
+            {
+                if (!preset.IsLight) continue;
                 var captured = preset;
                 var item = new MenuItem
                 {
@@ -1511,6 +1659,10 @@ namespace Winmarchy.Views
             widgetsMenu.Items.Add(CreateToggleItem("Mostrar temporizador Pomodoro", _app.Config.ShowPomodoroModule, v =>
             {
                 _app.SetPomodoroModuleEnabled(v);
+            }));
+            widgetsMenu.Items.Add(CreateToggleItem("Mostrar widget de WhatsApp", _app.Config.ShowWhatsAppModule, v =>
+            {
+                _app.SetWhatsAppModuleEnabled(v);
             }));
             widgetsMenu.Items.Add(new Separator());
             widgetsMenu.Items.Add(CreateToggleItem("Mostrar segundos en reloj", _app.Config.ShowClockSeconds, v =>

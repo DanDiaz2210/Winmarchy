@@ -22,6 +22,7 @@ namespace WinmarchySetup
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UserFontsRegPath = @"Software\Microsoft\Windows\CurrentVersion\Fonts";
         private const string NerdFontZipUrl = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip";
+        private const string WhatsAppWidgetZipUrl = "https://github.com/gonzi19887/whatsapp-widget-win/archive/refs/heads/main.zip";
         private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
         private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";
 
@@ -35,7 +36,17 @@ namespace WinmarchySetup
             new KeyValuePair<string, string>("nord", "Nord"),
             new KeyValuePair<string, string>("kanagawa", "Kanagawa"),
             new KeyValuePair<string, string>("everforest", "Everforest"),
-            new KeyValuePair<string, string>("rose-pine", "Rosé Pine")
+            new KeyValuePair<string, string>("rose-pine", "Rosé Pine"),
+            new KeyValuePair<string, string>("gentleman-cute", "Gentleman Cute"),
+            new KeyValuePair<string, string>("gentleman-sexy", "Gentleman Sexy"),
+            new KeyValuePair<string, string>("gentleman-cute-light", "Gentleman Cute Light"),
+            new KeyValuePair<string, string>("gentleman-sexy-light", "Gentleman Sexy Light"),
+            new KeyValuePair<string, string>("catppuccin-latte", "Catppuccin Latte"),
+            new KeyValuePair<string, string>("tokyo-night-day", "Tokyo Night Day"),
+            new KeyValuePair<string, string>("everforest-light", "Everforest Light"),
+            new KeyValuePair<string, string>("rose-pine-dawn", "Rosé Pine Dawn"),
+            new KeyValuePair<string, string>("gruvbox-light", "Gruvbox Light"),
+            new KeyValuePair<string, string>("one-light", "One Light")
         };
 
         [STAThread]
@@ -162,6 +173,7 @@ namespace WinmarchySetup
             var chkActiveBorder = CreateCheckBox("Borde activo estilo Hyprland (sin teñir encabezados ni Zen)", true, fg);
             var chkMusicModule = CreateCheckBox("Módulo de música en la barra (visualizador, controles y popup)", true, fg);
             var chkPomodoroModule = CreateCheckBox("Temporizador Pomodoro en la barra (enfoque, descanso y popup)", true, fg);
+            var chkWhatsAppModule = CreateCheckBox("Módulo opcional de WhatsApp Widget (requiere Node.js 22+)", false, fg);
             var chkSyncTheme = CreateCheckBox("Configurar tema en Windows, Windows Terminal, Alacritty y PowerShell", true, fg);
             var chkCompactExplorer = CreateCheckBox("Vista compacta en el Explorador de archivos (espaciado reducido)", false, fg);
             var chkWallpaper = CreateCheckBox("Generar y aplicar wallpaper minimalista 4K del tema", false, fg);
@@ -173,6 +185,7 @@ namespace WinmarchySetup
             body.Children.Add(chkActiveBorder);
             body.Children.Add(chkMusicModule);
             body.Children.Add(chkPomodoroModule);
+            body.Children.Add(chkWhatsAppModule);
             body.Children.Add(chkSyncTheme);
             body.Children.Add(chkCompactExplorer);
             body.Children.Add(chkWallpaper);
@@ -223,6 +236,7 @@ namespace WinmarchySetup
                 bool activeBorder = chkActiveBorder.IsChecked == true;
                 bool musicModule = chkMusicModule.IsChecked == true;
                 bool pomodoroModule = chkPomodoroModule.IsChecked == true;
+                bool whatsappModule = chkWhatsAppModule.IsChecked == true;
                 bool syncTheme = chkSyncTheme.IsChecked == true;
                 bool compactExplorer = chkCompactExplorer.IsChecked == true;
                 bool applyWallpaper = chkWallpaper.IsChecked == true;
@@ -250,6 +264,16 @@ namespace WinmarchySetup
                             fontWarning = TryInstallFiraCodeNerdFont(localAppData);
                         }
 
+                        string whatsappWarning = null;
+                        if (whatsappModule)
+                        {
+                            win.Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                statusText.Text = "Descargando e instalando módulo opcional de WhatsApp Widget...";
+                            }));
+                            whatsappWarning = TryInstallWhatsAppWidget(localAppData);
+                        }
+
                         win.Dispatcher.BeginInvoke(new Action(() =>
                         {
                             statusText.Text = "Instalando Winmarchy y aplicando configuración...";
@@ -263,7 +287,8 @@ namespace WinmarchySetup
                         ExtractResource("Winmarchy.exe.config", appConfig);
                         ExtractResource("UninstallWinmarchy.exe", uninstExe);
 
-                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, musicModule, pomodoroModule, syncTheme, compactExplorer, applyWallpaper);
+                        bool enableWhatsApp = whatsappModule && (whatsappWarning == null || File.Exists(Path.Combine(localAppData, "whatsapp-widget-win", "WhatsAppTray.exe")));
+                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, musicModule, pomodoroModule, enableWhatsApp, syncTheme, compactExplorer, applyWallpaper);
                         SetAutoStart(autoStart, appExe);
                         RegisterUninstaller(installDir, appExe, uninstExe);
                         CreateStartMenuShortcuts(appExe, uninstExe, installDir);
@@ -277,7 +302,13 @@ namespace WinmarchySetup
 
                         win.Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            if (string.IsNullOrEmpty(fontWarning))
+                            var warnings = new List<string>();
+                            if (!string.IsNullOrEmpty(fontWarning))
+                                warnings.Add("fuente: " + fontWarning);
+                            if (!string.IsNullOrEmpty(whatsappWarning))
+                                warnings.Add("WhatsApp Widget: " + whatsappWarning);
+
+                            if (warnings.Count == 0)
                             {
                                 statusText.Foreground = green;
                                 statusText.Text = "¡Listo! Winmarchy quedó instalado, ejecutándose y registrado en Aplicaciones instaladas.";
@@ -285,7 +316,7 @@ namespace WinmarchySetup
                             else
                             {
                                 statusText.Foreground = accent;
-                                statusText.Text = "Winmarchy instalado, pero no se pudo instalar la fuente (" + fontWarning + ").";
+                                statusText.Text = "Winmarchy instalado con advertencias (" + string.Join("; ", warnings.ToArray()) + ").";
                             }
                             cancelBtn.Content = "Finalizar";
                             cancelBtn.IsEnabled = true;
@@ -403,6 +434,95 @@ namespace WinmarchySetup
             }
         }
 
+        private static string TryInstallWhatsAppWidget(string localAppData)
+        {
+            string tempZip = Path.Combine(Path.GetTempPath(), "Winmarchy-WhatsApp-" + Guid.NewGuid().ToString("N") + ".zip");
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                using (var client = new WebClient())
+                {
+                    client.Headers.Add("User-Agent", "WinmarchySetup");
+                    client.DownloadFile(WhatsAppWidgetZipUrl, tempZip);
+                }
+
+                string runtimeDir = Path.Combine(localAppData, "whatsapp-widget-win");
+                string srcDir = Path.Combine(runtimeDir, "src");
+                Directory.CreateDirectory(runtimeDir);
+
+                if (Directory.Exists(srcDir))
+                {
+                    try { Directory.Delete(srcDir, true); } catch { }
+                }
+                Directory.CreateDirectory(srcDir);
+
+                ZipFile.ExtractToDirectory(tempZip, srcDir);
+
+                string installScript = Path.Combine(srcDir, "install.ps1");
+                if (!File.Exists(installScript))
+                {
+                    foreach (var sub in Directory.GetDirectories(srcDir))
+                    {
+                        string candidate = Path.Combine(sub, "install.ps1");
+                        if (File.Exists(candidate))
+                        {
+                            installScript = candidate;
+                            break;
+                        }
+                    }
+                }
+
+                if (!File.Exists(installScript))
+                {
+                    return "no se encontró install.ps1 en el paquete descargado";
+                }
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + installScript + "\"",
+                    WorkingDirectory = Path.GetDirectoryName(installScript),
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+
+                using (var proc = Process.Start(psi))
+                {
+                    if (proc == null) return "no se pudo iniciar PowerShell";
+                    string stderr = proc.StandardError.ReadToEnd();
+                    proc.StandardOutput.ReadToEnd();
+                    if (!proc.WaitForExit(180000))
+                    {
+                        try { proc.Kill(); } catch { }
+                        return "tiempo de espera agotado al ejecutar install.ps1";
+                    }
+
+                    if (proc.ExitCode != 0)
+                    {
+                        if (!string.IsNullOrEmpty(stderr))
+                        {
+                            string firstLine = stderr.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)[0];
+                            if (firstLine.Length > 120) firstLine = firstLine.Substring(0, 117) + "...";
+                            return firstLine;
+                        }
+                        return "install.ps1 finalizó con código " + proc.ExitCode;
+                    }
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+            finally
+            {
+                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+            }
+        }
+
         private static bool IsDesiredNerdFontFile(string fileName)
         {
             if (string.IsNullOrEmpty(fileName) || !fileName.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase))
@@ -473,20 +593,21 @@ namespace WinmarchySetup
 
         private static void ConfigureInstalledApp(
             string appExePath, string themeId, bool allMonitors,
-            bool hideTaskbar, bool activeBorder, bool musicModule, bool pomodoroModule, bool syncTheme, bool compactExplorer, bool applyWallpaper)
+            bool hideTaskbar, bool activeBorder, bool musicModule, bool pomodoroModule, bool whatsappModule, bool syncTheme, bool compactExplorer, bool applyWallpaper)
         {
             var asm = Assembly.LoadFrom(appExePath);
 
             var cfgType = asm.GetType("Winmarchy.Models.BarConfig");
             var cfg = cfgType.GetMethod("Load", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
 
-            cfgType.GetProperty("ConfigVersion").SetValue(cfg, 5, null);
+            cfgType.GetProperty("ConfigVersion").SetValue(cfg, 6, null);
             cfgType.GetProperty("Theme").SetValue(cfg, themeId, null);
             cfgType.GetProperty("ShowOnAllMonitors").SetValue(cfg, allMonitors, null);
             cfgType.GetProperty("HideWindowsTaskbar").SetValue(cfg, hideTaskbar, null);
             cfgType.GetProperty("ShowActiveWindowBorder").SetValue(cfg, activeBorder, null);
             cfgType.GetProperty("ShowMusicModule").SetValue(cfg, musicModule, null);
             cfgType.GetProperty("ShowPomodoroModule").SetValue(cfg, pomodoroModule, null);
+            cfgType.GetProperty("ShowWhatsAppModule").SetValue(cfg, whatsappModule, null);
             cfgType.GetProperty("CompactExplorer").SetValue(cfg, compactExplorer, null);
             cfgType.GetProperty("CaptureTaskbarFlashes").SetValue(cfg, true, null);
             cfgType.GetProperty("ExpandForegroundApps").SetValue(cfg, false, null);

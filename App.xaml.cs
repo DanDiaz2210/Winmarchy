@@ -36,6 +36,7 @@ namespace Winmarchy
         public ActiveBorderService ActiveBorder { get; private set; }
         public MusicService Music { get; private set; }
         public PomodoroService Pomodoro { get; private set; }
+        public WhatsAppService WhatsApp { get; private set; }
 
         public bool IsAnyPopupOpenGlobally
         {
@@ -176,12 +177,14 @@ namespace Winmarchy
             ActiveBorder = new ActiveBorderService(Dispatcher);
             Music = new MusicService();
             Pomodoro = new PomodoroService(Config);
+            WhatsApp = new WhatsAppService();
             ApplyTheme(Config.Theme, save: false);
             ApplyWindowsTaskbarVisibility();
             SpawnBars();
             ActiveBorder.SetEnabled(Config.ShowActiveWindowBorder);
             Music.SetEnabled(Config.ShowMusicModule);
             Pomodoro.SetEnabled(Config.ShowPomodoroModule);
+            WhatsApp.SetEnabled(Config.ShowWhatsAppModule);
         }
 
         public void ApplyTheme(string themeId, bool save = true)
@@ -227,6 +230,7 @@ namespace Winmarchy
                 Pomodoro.LoadFromConfig(Config);
                 Pomodoro.SetEnabled(Config.ShowPomodoroModule);
             }
+            if (WhatsApp != null) WhatsApp.SetEnabled(Config.ShowWhatsAppModule);
             RespawnBars();
         }
 
@@ -249,6 +253,17 @@ namespace Winmarchy
             foreach (var bar in _bars)
             {
                 bar.RefreshPomodoroModule();
+            }
+        }
+
+        public void SetWhatsAppModuleEnabled(bool enabled)
+        {
+            Config.ShowWhatsAppModule = enabled;
+            Config.Save();
+            if (WhatsApp != null) WhatsApp.SetEnabled(enabled);
+            foreach (var bar in _bars)
+            {
+                bar.RefreshWhatsAppModule();
             }
         }
 
@@ -315,6 +330,10 @@ namespace Winmarchy
             if (Pomodoro != null)
             {
                 try { Pomodoro.Dispose(); } catch { }
+            }
+            if (WhatsApp != null)
+            {
+                try { WhatsApp.Dispose(); } catch { }
             }
             if (ActiveBorder != null)
             {
