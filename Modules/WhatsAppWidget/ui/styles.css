@@ -407,7 +407,11 @@ body {
   background: var(--bubble-in);
   line-height: 1.38;
   word-wrap: break-word;
+}
+
+.bubble-text {
   white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .msg-row.out .bubble {

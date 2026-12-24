@@ -4,6 +4,11 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.8] - 2026-12-24
+
+### Corregido
+- **Burbujas de mensaje compactas (`ui/styles.css`)**: movido `white-space: pre-wrap` de `.bubble` a `.bubble-text` para evitar que los saltos de línea del HTML estiraran las burbujas verticalmente.
+
 ## [1.3.7] - 2026-12-24
 
 ### Añadido
