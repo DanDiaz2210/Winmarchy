@@ -18,11 +18,11 @@ namespace WinmarchySetup
 {
     public static class Program
     {
-        private const string AppVersion = "1.3.4";
+        private const string AppVersion = "1.3.5";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UserFontsRegPath = @"Software\Microsoft\Windows\CurrentVersion\Fonts";
         private const string NerdFontZipUrl = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip";
-        private const string WhatsAppWidgetZipUrl = "https://github.com/gonzi19887/whatsapp-widget-win/archive/refs/heads/main.zip";
+        private const string WhatsAppWidgetZipUrl = "https://github.com/DanDiaz2210/Winmarchy/archive/refs/heads/main.zip";
         private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
         private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";
 
@@ -590,18 +590,11 @@ namespace WinmarchySetup
 
                 ZipFile.ExtractToDirectory(tempZip, srcDir);
 
-                string installScript = Path.Combine(srcDir, "install.ps1");
-                if (!File.Exists(installScript))
+                string installScript = null;
+                string[] foundScripts = Directory.GetFiles(srcDir, "install.ps1", SearchOption.AllDirectories);
+                if (foundScripts.Length > 0)
                 {
-                    foreach (var sub in Directory.GetDirectories(srcDir))
-                    {
-                        string candidate = Path.Combine(sub, "install.ps1");
-                        if (File.Exists(candidate))
-                        {
-                            installScript = candidate;
-                            break;
-                        }
-                    }
+                    installScript = foundScripts[0];
                 }
 
                 if (!File.Exists(installScript))

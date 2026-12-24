@@ -4,6 +4,14 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.5] - 2026-12-24
+
+### Cambiado
+- **Widget de WhatsApp integrado en el repositorio (`Modules/WhatsAppWidget`)**:
+  - Se incorporó el código completo del widget dentro de `DanDiaz2210/Winmarchy` (sin depender de repositorios externos de terceros); `WinmarchySetup.exe` ahora descarga e instala desde `DanDiaz2210/Winmarchy`.
+  - **Resolución de nombres reales (`@lid` y grupos)**: sincroniza nombres de grupos (`groupFetchAllParticipating` / `groups.upsert` / `groups.update`) y enlaza identificadores `@lid` con contactos/teléfonos reales (`lidMap`, `remoteJidAlt`, `signalRepository.lidMapping`) para evitar mostrar códigos numéricos internos.
+  - **Imágenes de perfil en cada chat**: el daemon obtiene y cachea las fotos de perfil (`profilePictureUrl`) en `avatars/` y las sirve en `/api/avatars/:filename` para mostrarlas en la lista de chats (con iniciales como respaldo).
+
 ## [1.3.4] - 2026-12-24
 
 ### Añadido
