@@ -18,11 +18,10 @@ namespace WinmarchySetup
 {
     public static class Program
     {
-        private const string AppVersion = "1.3.0";
+        private const string AppVersion = "1.3.1";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UserFontsRegPath = @"Software\Microsoft\Windows\CurrentVersion\Fonts";
         private const string NerdFontZipUrl = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip";
-        private const string WhatsAppWidgetZipUrl = "https://github.com/gonzi19887/whatsapp-widget-win/archive/refs/heads/main.zip";
         private const string UninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Winmarchy";
         private const string LegacyUninstallRegPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\OmarchyBar";
 
@@ -173,7 +172,7 @@ namespace WinmarchySetup
             var chkActiveBorder = CreateCheckBox("Borde activo estilo Hyprland (sin teñir encabezados ni Zen)", true, fg);
             var chkMusicModule = CreateCheckBox("Módulo de música en la barra (visualizador, controles y popup)", true, fg);
             var chkPomodoroModule = CreateCheckBox("Temporizador Pomodoro en la barra (enfoque, descanso y popup)", true, fg);
-            var chkWhatsAppModule = CreateCheckBox("Módulo opcional de WhatsApp Widget (requiere Node.js 22+)", false, fg);
+            var chkWhatsAppModule = CreateCheckBox("Módulo de WhatsApp en la barra (WhatsApp Web / Desktop)", true, fg);
             var chkSyncTheme = CreateCheckBox("Configurar tema en Windows, Windows Terminal, Alacritty y PowerShell", true, fg);
             var chkCompactExplorer = CreateCheckBox("Vista compacta en el Explorador de archivos (espaciado reducido)", false, fg);
             var chkWallpaper = CreateCheckBox("Generar y aplicar wallpaper minimalista 4K del tema", false, fg);
@@ -264,16 +263,6 @@ namespace WinmarchySetup
                             fontWarning = TryInstallFiraCodeNerdFont(localAppData);
                         }
 
-                        string whatsappWarning = null;
-                        if (whatsappModule)
-                        {
-                            win.Dispatcher.BeginInvoke(new Action(() =>
-                            {
-                                statusText.Text = "Descargando e instalando módulo opcional de WhatsApp Widget...";
-                            }));
-                            whatsappWarning = TryInstallWhatsAppWidget(localAppData);
-                        }
-
                         win.Dispatcher.BeginInvoke(new Action(() =>
                         {
                             statusText.Text = "Instalando Winmarchy y aplicando configuración...";
@@ -287,8 +276,7 @@ namespace WinmarchySetup
                         ExtractResource("Winmarchy.exe.config", appConfig);
                         ExtractResource("UninstallWinmarchy.exe", uninstExe);
 
-                        bool enableWhatsApp = whatsappModule && (whatsappWarning == null || File.Exists(Path.Combine(localAppData, "whatsapp-widget-win", "WhatsAppTray.exe")));
-                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, musicModule, pomodoroModule, enableWhatsApp, syncTheme, compactExplorer, applyWallpaper);
+                        ConfigureInstalledApp(appExe, themeId, allMonitors, hideTaskbar, activeBorder, musicModule, pomodoroModule, whatsappModule, syncTheme, compactExplorer, applyWallpaper);
                         SetAutoStart(autoStart, appExe);
                         RegisterUninstaller(installDir, appExe, uninstExe);
                         CreateStartMenuShortcuts(appExe, uninstExe, installDir);
@@ -302,13 +290,7 @@ namespace WinmarchySetup
 
                         win.Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            var warnings = new List<string>();
-                            if (!string.IsNullOrEmpty(fontWarning))
-                                warnings.Add("fuente: " + fontWarning);
-                            if (!string.IsNullOrEmpty(whatsappWarning))
-                                warnings.Add("WhatsApp Widget: " + whatsappWarning);
-
-                            if (warnings.Count == 0)
+                            if (string.IsNullOrEmpty(fontWarning))
                             {
                                 statusText.Foreground = green;
                                 statusText.Text = "¡Listo! Winmarchy quedó instalado, ejecutándose y registrado en Aplicaciones instaladas.";
@@ -316,7 +298,7 @@ namespace WinmarchySetup
                             else
                             {
                                 statusText.Foreground = accent;
-                                statusText.Text = "Winmarchy instalado con advertencias (" + string.Join("; ", warnings.ToArray()) + ").";
+                                statusText.Text = "Winmarchy instalado con advertencia (fuente: " + fontWarning + ").";
                             }
                             cancelBtn.Content = "Finalizar";
                             cancelBtn.IsEnabled = true;
@@ -423,95 +405,6 @@ namespace WinmarchySetup
                 }
 
                 return "no se encontraron archivos TTF en el paquete";
-            }
-            catch (Exception ex)
-            {
-                return ex.Message;
-            }
-            finally
-            {
-                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
-            }
-        }
-
-        private static string TryInstallWhatsAppWidget(string localAppData)
-        {
-            string tempZip = Path.Combine(Path.GetTempPath(), "Winmarchy-WhatsApp-" + Guid.NewGuid().ToString("N") + ".zip");
-            try
-            {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                using (var client = new WebClient())
-                {
-                    client.Headers.Add("User-Agent", "WinmarchySetup");
-                    client.DownloadFile(WhatsAppWidgetZipUrl, tempZip);
-                }
-
-                string runtimeDir = Path.Combine(localAppData, "whatsapp-widget-win");
-                string srcDir = Path.Combine(runtimeDir, "src");
-                Directory.CreateDirectory(runtimeDir);
-
-                if (Directory.Exists(srcDir))
-                {
-                    try { Directory.Delete(srcDir, true); } catch { }
-                }
-                Directory.CreateDirectory(srcDir);
-
-                ZipFile.ExtractToDirectory(tempZip, srcDir);
-
-                string installScript = Path.Combine(srcDir, "install.ps1");
-                if (!File.Exists(installScript))
-                {
-                    foreach (var sub in Directory.GetDirectories(srcDir))
-                    {
-                        string candidate = Path.Combine(sub, "install.ps1");
-                        if (File.Exists(candidate))
-                        {
-                            installScript = candidate;
-                            break;
-                        }
-                    }
-                }
-
-                if (!File.Exists(installScript))
-                {
-                    return "no se encontró install.ps1 en el paquete descargado";
-                }
-
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + installScript + "\"",
-                    WorkingDirectory = Path.GetDirectoryName(installScript),
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-
-                using (var proc = Process.Start(psi))
-                {
-                    if (proc == null) return "no se pudo iniciar PowerShell";
-                    string stderr = proc.StandardError.ReadToEnd();
-                    proc.StandardOutput.ReadToEnd();
-                    if (!proc.WaitForExit(180000))
-                    {
-                        try { proc.Kill(); } catch { }
-                        return "tiempo de espera agotado al ejecutar install.ps1";
-                    }
-
-                    if (proc.ExitCode != 0)
-                    {
-                        if (!string.IsNullOrEmpty(stderr))
-                        {
-                            string firstLine = stderr.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)[0];
-                            if (firstLine.Length > 120) firstLine = firstLine.Substring(0, 117) + "...";
-                            return firstLine;
-                        }
-                        return "install.ps1 finalizó con código " + proc.ExitCode;
-                    }
-                }
-
-                return null;
             }
             catch (Exception ex)
             {
