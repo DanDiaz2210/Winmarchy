@@ -224,7 +224,7 @@ namespace Winmarchy.Views
 
         private void ApplyWhatsAppBarState(WhatsAppState state)
         {
-            bool show = _app.Config.ShowWhatsAppModule && state != null;
+            bool show = _app.Config.ShowWhatsAppModule && state != null && (state.Installed || state.Running);
             if (!show)
             {
                 WhatsAppButton.Visibility = Visibility.Collapsed;
@@ -294,18 +294,18 @@ namespace Winmarchy.Views
 
             if (!state.Running)
             {
-                var startItem = new MenuItem { Header = "Abrir WhatsApp Web (widget)" };
+                var startItem = new MenuItem { Header = "Iniciar en segundo plano" };
                 startItem.Click += (s, args) => _app.WhatsApp.StartBackground();
                 menu.Items.Add(startItem);
             }
             else
             {
-                var stopItem = new MenuItem { Header = "Cerrar ventana de WhatsApp" };
+                var stopItem = new MenuItem { Header = "Detener daemon de WhatsApp" };
                 stopItem.Click += (s, args) => _app.WhatsApp.StopWidget();
                 menu.Items.Add(stopItem);
             }
 
-            var openDirItem = new MenuItem { Header = "Abrir carpeta de perfil" };
+            var openDirItem = new MenuItem { Header = "Abrir carpeta local" };
             openDirItem.Click += (s, args) => _app.WhatsApp.OpenRuntimeFolder();
             menu.Items.Add(openDirItem);
 
