@@ -217,7 +217,8 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
 
   function linkLid(lidJid, pnJid) {
     if (!lidJid || !pnJid || lidJid === pnJid) return false;
-    const normPn = pnJid.includes('@') ? pnJid : `${pnJid.replace(/[^\d]/g, '')}@s.whatsapp.net`;
+    const stripped = String(pnJid).replace(/:\d+(@|$)/, '$1');
+    const normPn = stripped.includes('@') ? stripped : `${stripped.replace(/[^\d]/g, '')}@s.whatsapp.net`;
     if (!normPn || normPn.startsWith('@')) return false;
     let changed = false;
     if (state.lidMap[lidJid] !== normPn) {

@@ -114,7 +114,7 @@ namespace Winmarchy.Services
         private bool _disposed;
         private volatile bool _pollBusy;
         private bool _hasPolled;
-        private bool _sawWidgetFocused;
+        private bool _wasMouseDown;
         private DateTime _watchStartedUtc = DateTime.MinValue;
         private DateTime _lastAutoHiddenUtc = DateTime.MinValue;
         private WhatsAppState _currentState = new WhatsAppState();
@@ -475,9 +475,9 @@ namespace Winmarchy.Services
 
         private void StartFocusWatch()
         {
-            _sawWidgetFocused = false;
+            _wasMouseDown = true;
             _watchStartedUtc = DateTime.UtcNow;
-            try { _focusWatchTimer.Change(250, 150); } catch { }
+            try { _focusWatchTimer.Change(100, 50); } catch { }
         }
 
         private void StopFocusWatch()
@@ -493,23 +493,32 @@ namespace Winmarchy.Services
                 IntPtr widgetHwnd = FindVisibleWidgetWindow();
                 if (widgetHwnd == IntPtr.Zero)
                 {
-                    if ((DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 2500)
+                    if ((DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 3000)
                     {
                         StopFocusWatch();
                     }
                     return;
                 }
 
-                IntPtr fg = GetForegroundWindow();
-                bool isWidgetFocused = IsWidgetWindowOrChild(fg, widgetHwnd);
+                const int VK_LBUTTON = 0x01;
+                const int VK_RBUTTON = 0x02;
+                bool mouseDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 ||
+                                 (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
 
-                if (isWidgetFocused)
-                {
-                    _sawWidgetFocused = true;
-                    return;
-                }
+                bool justPressed = mouseDown && !_wasMouseDown;
+                _wasMouseDown = mouseDown;
 
-                if (_sawWidgetFocused || (DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 1200)
+                if (!justPressed) return;
+                if ((DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds < 400) return;
+
+                POINT pt;
+                RECT rect;
+                if (!GetCursorPos(out pt) || !GetWindowRect(widgetHwnd, out rect)) return;
+
+                bool insideWidget = pt.X >= rect.Left && pt.X <= rect.Right &&
+                                    pt.Y >= rect.Top && pt.Y <= rect.Bottom;
+
+                if (!insideWidget)
                 {
                     StopFocusWatch();
                     _lastAutoHiddenUtc = DateTime.UtcNow;
@@ -518,21 +527,6 @@ namespace Winmarchy.Services
                 }
             }
             catch { }
-        }
-
-        private static bool IsWidgetWindowOrChild(IntPtr fg, IntPtr widgetHwnd)
-        {
-            if (fg == IntPtr.Zero) return false;
-            if (fg == widgetHwnd) return true;
-
-            const uint GA_ROOTOWNER = 3;
-            IntPtr root = GetAncestor(fg, GA_ROOTOWNER);
-            if (root == widgetHwnd) return true;
-
-            uint pid;
-            GetWindowThreadProcessId(fg, out pid);
-            string proc = GetProcessNameSafe(pid);
-            return string.Equals(proc, "WhatsAppTray", StringComparison.OrdinalIgnoreCase);
         }
 
         private static IntPtr FindVisibleWidgetWindow()
@@ -568,6 +562,22 @@ namespace Winmarchy.Services
             }
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]
@@ -577,10 +587,13 @@ namespace Winmarchy.Services
         private static extern bool IsWindowVisible(IntPtr hWnd);
 
         [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
+        private static extern short GetAsyncKeyState(int vKey);
 
         [DllImport("user32.dll")]
-        private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+        private static extern bool GetCursorPos(out POINT lpPoint);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);

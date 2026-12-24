@@ -4,6 +4,12 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.6] - 2026-12-24
+
+### Corregido
+- **Auto-cierre por clic fuera del widget (`WhatsAppService.cs`)**: reemplazado el cierre por tiempo de foco por detección real de clic fuera del rectángulo de la ventana (`GetAsyncKeyState` + `GetCursorPos` + `GetWindowRect`), evitando que el widget se cierre solo a los 2 segundos.
+- **Avatares y mapeo `@lid` (`daemon/store.js`, `install.ps1`)**: limpia sufijos de dispositivo (`:0`) al enlazar `@lid` con números reales y reinicia cualquier daemon `node.exe` previo al actualizar para que las fotos de perfil se carguen de inmediato.
+
 ## [1.3.5] - 2026-12-24
 
 ### Cambiado

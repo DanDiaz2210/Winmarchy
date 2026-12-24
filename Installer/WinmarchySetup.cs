@@ -18,7 +18,7 @@ namespace WinmarchySetup
 {
     public static class Program
     {
-        private const string AppVersion = "1.3.5";
+        private const string AppVersion = "1.3.6";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UserFontsRegPath = @"Software\Microsoft\Windows\CurrentVersion\Fonts";
         private const string NerdFontZipUrl = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip";

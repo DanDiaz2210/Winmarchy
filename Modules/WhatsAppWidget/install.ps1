@@ -49,6 +49,11 @@ if (Test-Path $TrayExe) {
     } catch {}
     Get-Process -Name 'WhatsAppTray' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
+try {
+    Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like '*whatsapp-widget-win*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+} catch {}
 
 # 3. Create local runtime directories (outside OneDrive)
 New-Item -ItemType Directory -Force -Path $RuntimeDir | Out-Null
