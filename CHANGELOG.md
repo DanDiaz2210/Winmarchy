@@ -4,6 +4,17 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-24
+
+### Añadido
+- **10 temas nuevos y soporte real de modo claro (PR #1 por @gonzi19887)**:
+  - Oscuros: **Gentleman Cute**, **Gentleman Sexy**.
+  - Claros (`IsLight = true`): **Gentleman Cute Light**, **Gentleman Sexy Light**, **Catppuccin Latte**, **Tokyo Night Day**, **Everforest Light**, **Rosé Pine Dawn**, **Gruvbox Light**, **One Light**.
+  - Sincronización de modo claro en Windows 11 y Obsidian manteniendo Windows Terminal, Alacritty, `oh-my-posh` y `PSReadLine` siempre legibles en modo oscuro.
+- **Módulo nativo de WhatsApp en la barra (`WhatsAppService`)**:
+  - Integración 100% autocontenida (sin depender de binarios externos): abre WhatsApp Web en una ventana tipo widget (`--app=https://web.whatsapp.com` con perfil persistente en `%LOCALAPPDATA%\Winmarchy\WhatsAppWebProfile`) o controla la ventana de WhatsApp Desktop si ya está abierta.
+  - Clic izquierdo para mostrar/ocultar la ventana, lectura en vivo de mensajes no leídos desde el título y toggle en *Módulos visibles*.
+
 ## [1.2.1] - 2026-12-22
 
 ### Añadido

@@ -294,18 +294,18 @@ namespace Winmarchy.Views
 
             if (!state.Running)
             {
-                var startItem = new MenuItem { Header = "Iniciar en segundo plano" };
+                var startItem = new MenuItem { Header = "Abrir WhatsApp Web (widget)" };
                 startItem.Click += (s, args) => _app.WhatsApp.StartBackground();
                 menu.Items.Add(startItem);
             }
             else
             {
-                var stopItem = new MenuItem { Header = "Detener daemon de WhatsApp" };
+                var stopItem = new MenuItem { Header = "Cerrar ventana de WhatsApp" };
                 stopItem.Click += (s, args) => _app.WhatsApp.StopWidget();
                 menu.Items.Add(stopItem);
             }
 
-            var openDirItem = new MenuItem { Header = "Abrir carpeta local" };
+            var openDirItem = new MenuItem { Header = "Abrir carpeta de perfil" };
             openDirItem.Click += (s, args) => _app.WhatsApp.OpenRuntimeFolder();
             menu.Items.Add(openDirItem);
 
