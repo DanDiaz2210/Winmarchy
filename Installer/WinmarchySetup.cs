@@ -18,7 +18,7 @@ namespace WinmarchySetup
 {
     public static class Program
     {
-        private const string AppVersion = "1.3.2";
+        private const string AppVersion = "1.3.3";
         private const string AutoStartRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string UserFontsRegPath = @"Software\Microsoft\Windows\CurrentVersion\Fonts";
         private const string NerdFontZipUrl = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip";
@@ -173,7 +173,7 @@ namespace WinmarchySetup
             var chkActiveBorder = CreateCheckBox("Borde activo estilo Hyprland (sin teñir encabezados ni Zen)", true, fg);
             var chkMusicModule = CreateCheckBox("Módulo de música en la barra (visualizador, controles y popup)", true, fg);
             var chkPomodoroModule = CreateCheckBox("Temporizador Pomodoro en la barra (enfoque, descanso y popup)", true, fg);
-            var chkWhatsAppModule = CreateCheckBox("Módulo opcional de WhatsApp Widget (instala Node.js 22+ si falta)", false, fg);
+            var chkWhatsAppModule = CreateCheckBox("Módulo opcional de WhatsApp Widget (Node.js 22 portátil, sin admin)", false, fg);
             var chkSyncTheme = CreateCheckBox("Configurar tema en Windows, Windows Terminal, Alacritty y PowerShell", true, fg);
             var chkCompactExplorer = CreateCheckBox("Vista compacta en el Explorador de archivos (espaciado reducido)", false, fg);
             var chkWallpaper = CreateCheckBox("Generar y aplicar wallpaper minimalista 4K del tema", false, fg);
@@ -434,14 +434,22 @@ namespace WinmarchySetup
             }
         }
 
-        private static bool HasNode22OrNewer()
+        private static bool HasNode22OrNewer(string localAppData)
+        {
+            string portableNode = Path.Combine(Path.Combine(Path.Combine(localAppData, "Winmarchy"), "node"), "node.exe");
+            if (CheckNodeExeVersion(portableNode)) return true;
+            return CheckNodeExeVersion("node");
+        }
+
+        private static bool CheckNodeExeVersion(string nodeExecutable)
         {
             try
             {
+                if (nodeExecutable.IndexOf('\\') >= 0 && !File.Exists(nodeExecutable)) return false;
                 var psi = new ProcessStartInfo
                 {
-                    FileName = "cmd.exe",
-                    Arguments = "/c node -v",
+                    FileName = nodeExecutable,
+                    Arguments = "-v",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
@@ -467,55 +475,97 @@ namespace WinmarchySetup
             }
         }
 
-        private static string EnsureNode22Installed()
+        private static string EnsureNode22Installed(string localAppData)
         {
-            if (HasNode22OrNewer()) return null;
+            if (HasNode22OrNewer(localAppData)) return null;
 
+            string tempZip = Path.Combine(Path.GetTempPath(), "Winmarchy-Node22-" + Guid.NewGuid().ToString("N") + ".zip");
+            string extractTemp = Path.Combine(Path.GetTempPath(), "Winmarchy-Node22-Ext-" + Guid.NewGuid().ToString("N"));
             try
             {
-                var psi = new ProcessStartInfo
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                string shasums;
+                using (var client = new WebClient())
                 {
-                    FileName = "winget.exe",
-                    Arguments = "install --id OpenJS.NodeJS.LTS -e --silent --accept-source-agreements --accept-package-agreements",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-                using (var proc = Process.Start(psi))
-                {
-                    if (proc == null) return "no se pudo iniciar winget para instalar Node.js 22+";
-                    proc.StandardOutput.ReadToEnd();
-                    proc.StandardError.ReadToEnd();
-                    if (!proc.WaitForExit(300000))
-                    {
-                        try { proc.Kill(); } catch { }
-                        return "tiempo agotado al instalar Node.js 22+ con winget";
-                    }
-                    if (proc.ExitCode != 0)
-                    {
-                        return "se requiere Node.js 22+ (winget devolvió código " + proc.ExitCode + ")";
-                    }
+                    client.Headers.Add("User-Agent", "WinmarchySetup");
+                    shasums = client.DownloadString("https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt");
                 }
+
+                var match = System.Text.RegularExpressions.Regex.Match(
+                    shasums,
+                    @"node-v22\.\d+\.\d+-win-x64\.zip",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (!match.Success)
+                {
+                    return "no se pudo localizar el paquete portátil de Node.js 22";
+                }
+
+                string zipName = match.Value;
+                string zipUrl = "https://nodejs.org/dist/latest-v22.x/" + zipName;
+                using (var client = new WebClient())
+                {
+                    client.Headers.Add("User-Agent", "WinmarchySetup");
+                    client.DownloadFile(zipUrl, tempZip);
+                }
+
+                ZipFile.ExtractToDirectory(tempZip, extractTemp);
+                string rootFolder = Path.Combine(extractTemp, Path.GetFileNameWithoutExtension(zipName));
+                if (!Directory.Exists(rootFolder))
+                {
+                    string[] dirs = Directory.GetDirectories(extractTemp);
+                    if (dirs.Length == 0) return "paquete de Node.js vacío";
+                    rootFolder = dirs[0];
+                }
+
+                string nodeTargetDir = Path.Combine(Path.Combine(localAppData, "Winmarchy"), "node");
+                if (Directory.Exists(nodeTargetDir))
+                {
+                    try { Directory.Delete(nodeTargetDir, true); } catch { }
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(nodeTargetDir));
+                Directory.Move(rootFolder, nodeTargetDir);
+
+                AddUserPathEntry(nodeTargetDir);
                 return null;
             }
-            catch
+            catch (Exception ex)
             {
-                return "se requiere Node.js 22+ (instálalo desde nodejs.org)";
+                return "no se pudo instalar Node.js 22 portátil: " + ex.Message;
+            }
+            finally
+            {
+                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                try { if (Directory.Exists(extractTemp)) Directory.Delete(extractTemp, true); } catch { }
             }
         }
 
-        private static string GetCombinedSystemPath()
+        private static void AddUserPathEntry(string dir)
+        {
+            try
+            {
+                string current = Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.User) ?? string.Empty;
+                var parts = current.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var p in parts)
+                {
+                    if (string.Equals(p.Trim(), dir, StringComparison.OrdinalIgnoreCase)) return;
+                }
+                string updated = string.IsNullOrEmpty(current) ? dir : (current.TrimEnd(';') + ";" + dir);
+                Environment.SetEnvironmentVariable("Path", updated, EnvironmentVariableTarget.User);
+            }
+            catch { }
+        }
+
+        private static string GetCombinedSystemPath(string localAppData)
         {
             string machinePath = Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.Machine) ?? string.Empty;
             string userPath = Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.User) ?? string.Empty;
-            string nodeDefault = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs");
-            return nodeDefault + ";" + userPath + ";" + machinePath;
+            string portableNodeDir = Path.Combine(Path.Combine(localAppData, "Winmarchy"), "node");
+            return portableNodeDir + ";" + userPath + ";" + machinePath;
         }
 
         private static string TryInstallWhatsAppWidget(string localAppData)
         {
-            string nodeError = EnsureNode22Installed();
+            string nodeError = EnsureNode22Installed(localAppData);
             if (!string.IsNullOrEmpty(nodeError)) return nodeError;
 
             string tempZip = Path.Combine(Path.GetTempPath(), "Winmarchy-WhatsApp-" + Guid.NewGuid().ToString("N") + ".zip");
@@ -569,7 +619,7 @@ namespace WinmarchySetup
                     RedirectStandardOutput = true,
                     RedirectStandardError = true
                 };
-                psi.EnvironmentVariables["Path"] = GetCombinedSystemPath();
+                psi.EnvironmentVariables["Path"] = GetCombinedSystemPath(localAppData);
 
                 using (var proc = Process.Start(psi))
                 {

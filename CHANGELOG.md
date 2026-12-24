@@ -4,6 +4,12 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.3] - 2026-12-24
+
+### Cambiado
+- **Node.js 22 portátil sin permisos de administrador (`WinmarchySetup.exe`)**:
+  - Reemplazado `winget install` (que pedía UAC / contraseña de administrador) por la descarga oficial del paquete portátil `node-v22.x-win-x64.zip` desde `nodejs.org` hacia `%LOCALAPPDATA%\Winmarchy\node` y registro en el `PATH` de usuario (`HKCU`), manteniendo la instalación 100% libre de permisos de administrador.
+
 ## [1.3.2] - 2026-12-24
 
 ### Cambiado
