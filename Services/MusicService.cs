@@ -119,9 +119,17 @@ namespace Winmarchy.Services
     /// </summary>
     public class MusicService : IDisposable
     {
+        private sealed class SessionEntry
+        {
+            public GlobalSystemMediaTransportControlsSession Session;
+            public DateTime LastActivityUtc;
+            public GlobalSystemMediaTransportControlsSessionPlaybackStatus LastStatus;
+        }
+
         private readonly object _sync = new object();
         private readonly AudioSpectrumService _spectrum;
         private readonly Timer _pollTimer;
+        private readonly List<SessionEntry> _sessionEntries = new List<SessionEntry>();
 
         private GlobalSystemMediaTransportControlsSessionManager _manager;
         private GlobalSystemMediaTransportControlsSession _trackedSession;
@@ -393,54 +401,192 @@ namespace Winmarchy.Services
 
         private void OnSessionMediaPropertiesChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args)
         {
+            RecordSessionActivity(sender, false);
             TriggerRefreshAsync();
         }
 
         private void OnSessionPlaybackInfoChanged(GlobalSystemMediaTransportControlsSession sender, PlaybackInfoChangedEventArgs args)
         {
+            RecordSessionActivity(sender, true);
             TriggerRefreshAsync();
         }
 
         private void OnSessionTimelinePropertiesChanged(GlobalSystemMediaTransportControlsSession sender, TimelinePropertiesChangedEventArgs args)
         {
+            RecordSessionActivity(sender, false);
             TriggerRefreshAsync();
+        }
+
+        private void RecordSessionActivity(GlobalSystemMediaTransportControlsSession session, bool fromPlaybackInfo)
+        {
+            if (session == null) return;
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus status = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed;
+            try
+            {
+                var pb = session.GetPlaybackInfo();
+                if (pb != null) status = pb.PlaybackStatus;
+            }
+            catch { }
+
+            lock (_sync)
+            {
+                for (int i = 0; i < _sessionEntries.Count; i++)
+                {
+                    var entry = _sessionEntries[i];
+                    if (SessionEquals(entry.Session, session))
+                    {
+                        bool becamePlaying = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing &&
+                                             entry.LastStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                        if (becamePlaying || status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing || !fromPlaybackInfo)
+                        {
+                            entry.LastActivityUtc = DateTime.UtcNow;
+                        }
+                        entry.LastStatus = status;
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static bool SessionEquals(GlobalSystemMediaTransportControlsSession a, GlobalSystemMediaTransportControlsSession b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a == null || b == null) return false;
+            try { return a.Equals(b); } catch { return false; }
+        }
+
+        private void SyncSessionSubscriptions(IReadOnlyList<GlobalSystemMediaTransportControlsSession> sessions, GlobalSystemMediaTransportControlsSession current)
+        {
+            var active = new List<GlobalSystemMediaTransportControlsSession>();
+            if (sessions != null)
+            {
+                for (int i = 0; i < sessions.Count; i++)
+                {
+                    var s = sessions[i];
+                    if (s != null && !ContainsSession(active, s))
+                        active.Add(s);
+                }
+            }
+            if (current != null && !ContainsSession(active, current))
+            {
+                active.Add(current);
+            }
+
+            lock (_sync)
+            {
+                for (int i = _sessionEntries.Count - 1; i >= 0; i--)
+                {
+                    var entry = _sessionEntries[i];
+                    if (!ContainsSession(active, entry.Session))
+                    {
+                        UnsubscribeSession(entry.Session);
+                        _sessionEntries.RemoveAt(i);
+                    }
+                }
+
+                for (int i = 0; i < active.Count; i++)
+                {
+                    var s = active[i];
+                    bool exists = false;
+                    for (int j = 0; j < _sessionEntries.Count; j++)
+                    {
+                        if (SessionEquals(_sessionEntries[j].Session, s))
+                        {
+                            exists = true;
+                            break;
+                        }
+                    }
+
+                    if (!exists)
+                    {
+                        GlobalSystemMediaTransportControlsSessionPlaybackStatus status = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed;
+                        try
+                        {
+                            var pb = s.GetPlaybackInfo();
+                            if (pb != null) status = pb.PlaybackStatus;
+                        }
+                        catch { }
+
+                        var entry = new SessionEntry
+                        {
+                            Session = s,
+                            LastStatus = status,
+                            LastActivityUtc = (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                                ? DateTime.UtcNow
+                                : DateTime.MinValue
+                        };
+                        SubscribeSession(s);
+                        _sessionEntries.Add(entry);
+                    }
+                }
+            }
+        }
+
+        private static bool ContainsSession(List<GlobalSystemMediaTransportControlsSession> list, GlobalSystemMediaTransportControlsSession target)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (SessionEquals(list[i], target)) return true;
+            }
+            return false;
+        }
+
+        private void SubscribeSession(GlobalSystemMediaTransportControlsSession session)
+        {
+            if (session == null) return;
+            try
+            {
+                session.MediaPropertiesChanged += OnSessionMediaPropertiesChanged;
+                session.PlaybackInfoChanged += OnSessionPlaybackInfoChanged;
+                session.TimelinePropertiesChanged += OnSessionTimelinePropertiesChanged;
+            }
+            catch { }
+        }
+
+        private void UnsubscribeSession(GlobalSystemMediaTransportControlsSession session)
+        {
+            if (session == null) return;
+            try
+            {
+                session.MediaPropertiesChanged -= OnSessionMediaPropertiesChanged;
+                session.PlaybackInfoChanged -= OnSessionPlaybackInfoChanged;
+                session.TimelinePropertiesChanged -= OnSessionTimelinePropertiesChanged;
+            }
+            catch { }
+        }
+
+        private DateTime GetSessionActivityUtc(GlobalSystemMediaTransportControlsSession session)
+        {
+            lock (_sync)
+            {
+                for (int i = 0; i < _sessionEntries.Count; i++)
+                {
+                    if (SessionEquals(_sessionEntries[i].Session, session))
+                        return _sessionEntries[i].LastActivityUtc;
+                }
+            }
+            return DateTime.MinValue;
         }
 
         private void TrackSession(GlobalSystemMediaTransportControlsSession session)
         {
             lock (_sync)
             {
-                if (ReferenceEquals(_trackedSession, session)) return;
-                if (_trackedSession != null)
-                {
-                    try
-                    {
-                        _trackedSession.MediaPropertiesChanged -= OnSessionMediaPropertiesChanged;
-                        _trackedSession.PlaybackInfoChanged -= OnSessionPlaybackInfoChanged;
-                        _trackedSession.TimelinePropertiesChanged -= OnSessionTimelinePropertiesChanged;
-                    }
-                    catch { }
-                }
-
                 _trackedSession = session;
-                if (_trackedSession != null)
-                {
-                    try
-                    {
-                        _trackedSession.MediaPropertiesChanged += OnSessionMediaPropertiesChanged;
-                        _trackedSession.PlaybackInfoChanged += OnSessionPlaybackInfoChanged;
-                        _trackedSession.TimelinePropertiesChanged += OnSessionTimelinePropertiesChanged;
-                    }
-                    catch { }
-                }
             }
         }
 
         private void DetachManagerAndSession()
         {
-            TrackSession(null);
             lock (_sync)
             {
+                _trackedSession = null;
+                for (int i = 0; i < _sessionEntries.Count; i++)
+                {
+                    UnsubscribeSession(_sessionEntries[i].Session);
+                }
+                _sessionEntries.Clear();
+
                 if (_manager != null)
                 {
                     try
@@ -497,65 +643,122 @@ namespace Winmarchy.Services
             }
         }
 
-        private static GlobalSystemMediaTransportControlsSession SelectBestSession(GlobalSystemMediaTransportControlsSessionManager mgr)
+        private GlobalSystemMediaTransportControlsSession SelectBestSession(GlobalSystemMediaTransportControlsSessionManager mgr)
         {
             if (mgr == null) return null;
-
-            GlobalSystemMediaTransportControlsSession playingSession = null;
-            GlobalSystemMediaTransportControlsSession pausedSession = null;
 
             IReadOnlyList<GlobalSystemMediaTransportControlsSession> sessions = null;
             try { sessions = mgr.GetSessions(); } catch { }
 
-            var current = mgr.GetCurrentSession();
-            if (current != null)
-            {
-                try
-                {
-                    var pb = current.GetPlaybackInfo();
-                    if (pb != null && pb.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-                        return current;
-                }
-                catch { }
-            }
+            GlobalSystemMediaTransportControlsSession current = null;
+            try { current = mgr.GetCurrentSession(); } catch { }
 
+            SyncSessionSubscriptions(sessions, current);
+
+            var candidates = new List<GlobalSystemMediaTransportControlsSession>();
             if (sessions != null)
             {
                 for (int i = 0; i < sessions.Count; i++)
                 {
                     var s = sessions[i];
-                    if (s == null) continue;
-                    try
-                    {
-                        var pb = s.GetPlaybackInfo();
-                        if (pb == null) continue;
-                        if (pb.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-                        {
-                            playingSession = s;
-                            break;
-                        }
-                        if (pb.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused && pausedSession == null)
-                        {
-                            pausedSession = s;
-                        }
-                    }
-                    catch { }
+                    if (s != null && !ContainsSession(candidates, s))
+                        candidates.Add(s);
                 }
             }
-
-            if (playingSession != null) return playingSession;
-            if (current != null)
+            if (current != null && !ContainsSession(candidates, current))
             {
+                candidates.Add(current);
+            }
+
+            GlobalSystemMediaTransportControlsSession bestSession = null;
+            int bestTier = -1;
+            DateTime bestTimeUtc = DateTime.MinValue;
+            bool bestIsCurrent = false;
+
+            DateTime nowUtc = DateTime.UtcNow;
+
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var s = candidates[i];
+                GlobalSystemMediaTransportControlsSessionPlaybackInfo pb = null;
+                try { pb = s.GetPlaybackInfo(); } catch { }
+                if (pb == null) continue;
+
+                var status = pb.PlaybackStatus;
+                if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed ||
+                    status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Stopped)
+                {
+                    continue;
+                }
+
+                int tier;
+                if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                {
+                    tier = 3;
+                }
+                else if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Changing ||
+                         status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Opened)
+                {
+                    tier = 2;
+                }
+                else if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused)
+                {
+                    tier = 1;
+                }
+                else
+                {
+                    tier = 0;
+                }
+
+                DateTime activityUtc = GetSessionActivityUtc(s);
+                DateTime timelineUtc = DateTime.MinValue;
                 try
                 {
-                    var pb = current.GetPlaybackInfo();
-                    if (pb != null && pb.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused)
-                        return current;
+                    var tl = s.GetTimelineProperties();
+                    if (tl != null)
+                    {
+                        DateTime tlUpdated = tl.LastUpdatedTime.UtcDateTime;
+                        if (tlUpdated.Year > 2000 && tlUpdated <= nowUtc.AddSeconds(5))
+                        {
+                            timelineUtc = tlUpdated;
+                        }
+
+                        // If a Playing session already reached the end of a finite track (common in voice notes),
+                        // demote it below actively playing sessions so it doesn't shadow newly started music.
+                        if (tier == 3 && tl.EndTime > tl.StartTime && tl.Position >= tl.EndTime)
+                        {
+                            tier = 2;
+                        }
+                    }
                 }
                 catch { }
+
+                DateTime effectiveTimeUtc = activityUtc > timelineUtc ? activityUtc : timelineUtc;
+                bool isCurrent = SessionEquals(s, current);
+
+                bool isBetter = false;
+                if (bestSession == null || tier > bestTier)
+                {
+                    isBetter = true;
+                }
+                else if (tier == bestTier)
+                {
+                    if (effectiveTimeUtc > bestTimeUtc)
+                        isBetter = true;
+                    else if (effectiveTimeUtc == bestTimeUtc && isCurrent && !bestIsCurrent)
+                        isBetter = true;
+                }
+
+                if (isBetter)
+                {
+                    bestSession = s;
+                    bestTier = tier;
+                    bestTimeUtc = effectiveTimeUtc;
+                    bestIsCurrent = isCurrent;
+                }
             }
 
-            return pausedSession ?? current;
+            return bestSession ?? current;
         }
 
         private MusicState BuildStateFromSession(GlobalSystemMediaTransportControlsSession session)
