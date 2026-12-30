@@ -394,11 +394,12 @@ export function createHttpServer({
       if (req.method === 'POST' && action === 'messages') {
         const body = await readJsonBody(req);
         const text = typeof body?.text === 'string' ? body.text.trim() : '';
+        const quotedId = typeof body?.quotedId === 'string' ? body.quotedId.trim() : '';
         if (!text) {
           sendJson(res, 400, { error: 'Message text is required' });
           return;
         }
-        const message = await bridge.sendText(jid, text);
+        const message = await bridge.sendText(jid, text, { quotedId: quotedId || undefined });
         broadcast('message', { jid, message, unreadTotal: store.getTotalUnread() });
         sendJson(res, 200, { ok: true, message });
         return;
@@ -409,7 +410,13 @@ export function createHttpServer({
         const { buffer, mimetype } = decodeImagePayload(body);
         const caption = typeof body?.caption === 'string' ? body.caption.trim() : '';
         const filename = typeof body?.filename === 'string' ? body.filename.trim() : 'image';
-        const message = await bridge.sendImage(jid, buffer, { mimetype, caption, filename });
+        const quotedId = typeof body?.quotedId === 'string' ? body.quotedId.trim() : '';
+        const message = await bridge.sendImage(jid, buffer, {
+          mimetype,
+          caption,
+          filename,
+          quotedId: quotedId || undefined
+        });
         broadcast('message', { jid, message, unreadTotal: store.getTotalUnread() });
         sendJson(res, 200, { ok: true, message });
         return;

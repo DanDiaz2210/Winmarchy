@@ -31,6 +31,9 @@ namespace Winmarchy.Models
         public bool ShowClockSeconds { get; set; }
 
         [DataMember]
+        public bool Use24HourClock { get; set; }
+
+        [DataMember]
         public bool ShowCpuPercent { get; set; }
 
         [DataMember]
@@ -108,6 +111,7 @@ namespace Winmarchy.Models
             ReserveScreenSpace = true;
             ShowOnAllMonitors = false;
             ShowClockSeconds = false;
+            Use24HourClock = true;
             ShowCpuPercent = false;
             ShowBatteryPercent = true;
             ShowVolumePercent = false;

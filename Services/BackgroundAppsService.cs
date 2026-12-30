@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -69,6 +70,11 @@ namespace Winmarchy.Services
             { "Figma", "Figma" },
             { "Postman", "Postman" },
             { "NordVPN", "NordVPN" },
+            { "PanGPA", "GlobalProtect" },
+            { "WhatsAppTray", "WhatsApp Widget" },
+            { "Lightshot", "Lightshot" },
+            { "windhawk", "Windhawk" },
+            { "saplogon", "SAP Logon" },
             { "tailscale-ipn", "Tailscale" },
             { "wireguard", "WireGuard" },
             { "AnyDesk", "AnyDesk" },
@@ -223,6 +229,68 @@ namespace Winmarchy.Services
             return apps;
         }
 
+        private static readonly HashSet<string> TraySkipProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "explorer", "Taskmgr", "wlrmdr", "MoNotificationUx", "Winmarchy", "OmarchyBar",
+            "TextInputHost", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost",
+            "LockApp", "RuntimeBroker", "svchost", "dwm", "conhost"
+        };
+
+        private static Dictionary<string, string> GetRegisteredTrayApps()
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using (var root = Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings"))
+                {
+                    if (root == null) return map;
+                    string[] subNames = root.GetSubKeyNames();
+                    for (int i = 0; i < subNames.Length; i++)
+                    {
+                        try
+                        {
+                            using (var sub = root.OpenSubKey(subNames[i]))
+                            {
+                                if (sub == null) continue;
+                                string exe = sub.GetValue("ExecutablePath") as string;
+                                if (string.IsNullOrWhiteSpace(exe)) continue;
+                                string pname = Path.GetFileNameWithoutExtension(exe);
+                                if (string.IsNullOrWhiteSpace(pname) || TraySkipProcesses.Contains(pname)) continue;
+
+                                string tip = (sub.GetValue("InitialTooltip") as string ?? string.Empty).Trim();
+                                if (!map.ContainsKey(pname) || (!string.IsNullOrEmpty(tip) && string.IsNullOrEmpty(map[pname])))
+                                {
+                                    map[pname] = tip;
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+            return map;
+        }
+
+        private string ResolveTrayDisplayName(string pname, string tooltip)
+        {
+            if (KnownTrayApps.ContainsKey(pname))
+                return KnownTrayApps[pname];
+
+            if (!string.IsNullOrWhiteSpace(tooltip))
+            {
+                string clean = tooltip.Replace("\r", " ").Replace("\n", " ").Trim();
+                int sep = clean.IndexOf(" — ");
+                if (sep > 0) clean = clean.Substring(0, sep).Trim();
+                sep = clean.IndexOf(" - ");
+                if (sep > 0) clean = clean.Substring(0, sep).Trim();
+                if (clean.Length > 0 && clean.Length <= 32)
+                    return clean;
+            }
+
+            return FormatProcessName(pname);
+        }
+
         /// <summary>
         /// Returns background / tray apps (apps en segundo plano) for the right bar section.
         /// </summary>
@@ -230,6 +298,9 @@ namespace Winmarchy.Services
         {
             var apps = new List<RunningAppInfo>();
             var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var registeredTray = GetRegisteredTrayApps();
+            int currentSessionId = 0;
+            try { currentSessionId = Process.GetCurrentProcess().SessionId; } catch { }
 
             try
             {
@@ -237,10 +308,17 @@ namespace Winmarchy.Services
                 {
                     try
                     {
-                        string pname = proc.ProcessName;
-                        if (!KnownTrayApps.ContainsKey(pname)) continue;
+                        if (currentSessionId != 0 && proc.SessionId != currentSessionId) continue;
 
-                        string displayName = KnownTrayApps[pname];
+                        string pname = proc.ProcessName;
+                        if (TraySkipProcesses.Contains(pname)) continue;
+
+                        bool isKnown = KnownTrayApps.ContainsKey(pname);
+                        string tooltip = null;
+                        bool isRegistered = registeredTray.TryGetValue(pname, out tooltip);
+                        if (!isKnown && !isRegistered) continue;
+
+                        string displayName = ResolveTrayDisplayName(pname, tooltip);
                         if (seenKeys.Contains(displayName)) continue;
 
                         string exePath = SafeGetProcessPath(proc);
@@ -249,11 +327,15 @@ namespace Winmarchy.Services
                         if (icon == null) continue;
 
                         seenKeys.Add(displayName);
+                        string title = !string.IsNullOrWhiteSpace(proc.MainWindowTitle)
+                            ? proc.MainWindowTitle
+                            : (!string.IsNullOrWhiteSpace(tooltip) ? tooltip : displayName + " (segundo plano)");
+
                         apps.Add(new RunningAppInfo
                         {
                             Key = "tray:" + displayName,
                             Name = displayName,
-                            Title = string.IsNullOrWhiteSpace(proc.MainWindowTitle) ? displayName + " (segundo plano)" : proc.MainWindowTitle,
+                            Title = title,
                             ProcessName = pname,
                             ExecutablePath = exePath,
                             WindowHandle = hwnd,

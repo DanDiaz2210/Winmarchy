@@ -124,31 +124,69 @@ export async function startDaemon({
     }
   }
 
+  function buildQuotedMessage(jid, quotedId) {
+    if (!quotedId) return undefined;
+    const raw = rawMessages.get(quotedId);
+    if (raw) return raw;
+    const existing = store.getMessage(jid, quotedId);
+    if (!existing) return undefined;
+    return {
+      key: {
+        remoteJid: jid,
+        id: existing.id,
+        fromMe: Boolean(existing.fromMe),
+        ...(existing.participant ? { participant: existing.participant } : {})
+      },
+      message: {
+        conversation: existing.text || ''
+      }
+    };
+  }
+
   const bridge = {
     getStatus: () => ({ ...status }),
-    async sendText(jid, text) {
+    async sendText(jid, text, { quotedId } = {}) {
       if (!sock || status.state !== 'connected') {
         throw Object.assign(new Error('WhatsApp is not connected'), { statusCode: 503 });
       }
-      const sent = await sock.sendMessage(jid, { text });
+      const quoted = buildQuotedMessage(jid, quotedId);
+      const sent = await sock.sendMessage(jid, { text }, quoted ? { quoted } : undefined);
       const msg = store.upsertMessage(
         sent || {
           key: { id: `local-${Date.now()}`, remoteJid: jid, fromMe: true },
           messageTimestamp: Math.floor(Date.now() / 1000),
-          message: { conversation: text }
+          message: {
+            extendedTextMessage: {
+              text,
+              ...(quoted
+                ? {
+                    contextInfo: {
+                      stanzaId: quoted.key?.id,
+                      participant: quoted.key?.participant || jid,
+                      quotedMessage: quoted.message
+                    }
+                  }
+                : {})
+            }
+          }
         }
       );
       return msg;
     },
-    async sendImage(jid, buffer, { mimetype, caption }) {
+    async sendImage(jid, buffer, { mimetype, caption, quotedId }) {
       if (!sock || status.state !== 'connected') {
         throw Object.assign(new Error('WhatsApp is not connected'), { statusCode: 503 });
       }
-      const sent = await sock.sendMessage(jid, {
-        image: buffer,
-        mimetype,
-        ...(caption ? { caption } : {})
-      });
+      const quoted = buildQuotedMessage(jid, quotedId);
+      const sent = await sock.sendMessage(
+        jid,
+        {
+          image: buffer,
+          mimetype,
+          ...(caption ? { caption } : {})
+        },
+        quoted ? { quoted } : undefined
+      );
       const id = sent?.key?.id || `local-img-${Date.now()}`;
       const msg = store.upsertMessage(
         sent || {
@@ -679,24 +717,36 @@ export async function startDaemon({
       void syncGroupsAndLids(currentSock).then(() => syncAvatarsForTopChats(currentSock));
     });
 
-    currentSock.ev.on('groups.upsert', (groups) => {
+    currentSock.ev.on('messages.update', (updates) => {
       if (gen !== socketGeneration) return;
-      const mapped = (groups || [])
-        .filter((g) => g && g.id && g.subject)
-        .map((g) => ({ id: g.id, name: g.subject, subject: g.subject }));
-      if (mapped.length > 0) {
-        store.upsertChats(mapped);
+      let changed = false;
+      for (const item of updates || []) {
+        const jid = item?.key?.remoteJid;
+        const st = item?.update?.status;
+        // Status 4 = READ, 5 = PLAYED (or read-self sync)
+        if (jid && typeof st === 'number' && st >= 4) {
+          if (store.markChatReadByRemote(jid)) changed = true;
+        }
+      }
+      if (changed) {
         httpServer.broadcast('chats', { unreadTotal: store.getTotalUnread() });
       }
     });
 
-    currentSock.ev.on('groups.update', (groups) => {
+    currentSock.ev.on('message-receipt.update', (receipts) => {
       if (gen !== socketGeneration) return;
-      const mapped = (groups || [])
-        .filter((g) => g && g.id && g.subject)
-        .map((g) => ({ id: g.id, name: g.subject, subject: g.subject }));
-      if (mapped.length > 0) {
-        store.upsertChats(mapped);
+      let changed = false;
+      for (const item of receipts || []) {
+        const jid = item?.key?.remoteJid;
+        const rec = item?.receipt;
+        const isSelfRead =
+          rec?.type === 'read-self' ||
+          (rec?.readTimestamp && (!rec?.userJid || (status.selfJid && rec.userJid.split(':')[0] === status.selfJid.split(':')[0])));
+        if (jid && isSelfRead) {
+          if (store.markChatReadByRemote(jid)) changed = true;
+        }
+      }
+      if (changed) {
         httpServer.broadcast('chats', { unreadTotal: store.getTotalUnread() });
       }
     });

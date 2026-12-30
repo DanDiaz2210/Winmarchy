@@ -147,6 +147,33 @@ export function extractMessageInfo(waMsg) {
     return null;
   }
 
+  const contextInfo =
+    content.extendedTextMessage?.contextInfo ||
+    content.imageMessage?.contextInfo ||
+    content.videoMessage?.contextInfo ||
+    content.audioMessage?.contextInfo ||
+    content.documentMessage?.contextInfo ||
+    content.stickerMessage?.contextInfo ||
+    null;
+
+  let quoted = null;
+  if (contextInfo && contextInfo.stanzaId && contextInfo.quotedMessage) {
+    const qContent = unwrapMessageContent(contextInfo.quotedMessage);
+    let qText = '';
+    if (typeof qContent?.conversation === 'string') qText = qContent.conversation;
+    else if (qContent?.extendedTextMessage?.text) qText = qContent.extendedTextMessage.text;
+    else if (qContent?.imageMessage) qText = qContent.imageMessage.caption || '[Imagen]';
+    else if (qContent?.videoMessage) qText = qContent.videoMessage.caption || '[Video]';
+    else if (qContent?.audioMessage) qText = qContent.audioMessage.ptt ? '[Nota de voz]' : '[Audio]';
+    else if (qContent?.documentMessage) qText = qContent.documentMessage.fileName || '[Documento]';
+    else if (qContent?.stickerMessage) qText = '[Sticker]';
+    quoted = {
+      id: contextInfo.stanzaId,
+      participant: contextInfo.participant || null,
+      text: qText
+    };
+  }
+
   return {
     id,
     jid,
@@ -162,7 +189,8 @@ export function extractMessageInfo(waMsg) {
     seconds,
     thumbnail,
     mediaRef,
-    media: null
+    media: null,
+    quoted
   };
 }
 
@@ -221,6 +249,11 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
         if (parsed.messages && typeof parsed.messages === 'object') state.messages = parsed.messages;
         if (parsed.lidMap && typeof parsed.lidMap === 'object') state.lidMap = parsed.lidMap;
         if (parsed.avatars && typeof parsed.avatars === 'object') state.avatars = parsed.avatars;
+      }
+      for (const chat of Object.values(state.chats)) {
+        if (chat && chat.lastMessageFromMe && chat.unreadCount > 0) {
+          chat.unreadCount = 0;
+        }
       }
     } catch {
       // Corrupt store file is ignored so the daemon starts cleanly
@@ -318,14 +351,28 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
         lastMessageFromMe: false
       };
       const ts = chat.conversationTimestamp ? toUnixMs(chat.conversationTimestamp) : prev.lastMessageTs;
+      const nextUnread = typeof chat.unreadCount === 'number' && chat.unreadCount >= 0
+        ? chat.unreadCount
+        : prev.unreadCount;
       state.chats[chat.id] = {
         ...prev,
         name: chat.name || chat.subject || prev.name,
-        unreadCount: typeof chat.unreadCount === 'number' && chat.unreadCount >= 0
-          ? chat.unreadCount
-          : prev.unreadCount,
+        unreadCount: nextUnread,
         lastMessageTs: Math.max(prev.lastMessageTs || 0, ts || 0)
       };
+
+      // Propagate unreadCount updates (e.g. read from phone/WhatsApp Web) across linked LID/PN JIDs
+      if (typeof chat.unreadCount === 'number' && chat.unreadCount >= 0 && state.lidMap) {
+        const linked = state.lidMap[chat.id];
+        if (linked && state.chats[linked]) {
+          state.chats[linked] = { ...state.chats[linked], unreadCount: nextUnread };
+        }
+        for (const [lidKey, pnVal] of Object.entries(state.lidMap)) {
+          if (pnVal === chat.id && state.chats[lidKey]) {
+            state.chats[lidKey] = { ...state.chats[lidKey], unreadCount: nextUnread };
+          }
+        }
+      }
       changed = true;
     }
     if (changed) scheduleSave();
@@ -377,11 +424,14 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
 
     const isNewer = normalized.timestamp >= (prevChat.lastMessageTs || 0);
     const shouldInc = incrementUnread && !normalized.fromMe && existingIdx < 0;
+    const nextUnread = (incrementUnread && normalized.fromMe)
+      ? 0
+      : (shouldInc ? (prevChat.unreadCount || 0) + 1 : (prevChat.unreadCount || 0));
 
     state.chats[jid] = {
       ...prevChat,
       name: prevChat.name || (!normalized.fromMe && !jid.endsWith('@g.us') ? normalized.pushName : null),
-      unreadCount: shouldInc ? (prevChat.unreadCount || 0) + 1 : (prevChat.unreadCount || 0),
+      unreadCount: nextUnread,
       lastMessageTs: isNewer ? normalized.timestamp : prevChat.lastMessageTs,
       lastMessageText: isNewer ? previewForMessage(normalized) : prevChat.lastMessageText,
       lastMessageType: isNewer ? normalized.type : prevChat.lastMessageType,
@@ -434,6 +484,27 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
     const base = path.resolve(mediaDir) + path.sep;
     if (!resolved.startsWith(base)) return null;
     return resolved;
+  }
+
+  function markChatReadByRemote(jid) {
+    if (!jid) return false;
+    let changed = false;
+    const targets = new Set([jid]);
+    if (state.lidMap) {
+      if (state.lidMap[jid]) targets.add(state.lidMap[jid]);
+      for (const [lidKey, pnVal] of Object.entries(state.lidMap)) {
+        if (pnVal === jid) targets.add(lidKey);
+      }
+    }
+    for (const targetJid of targets) {
+      const chat = state.chats[targetJid];
+      if (chat && chat.unreadCount > 0) {
+        chat.unreadCount = 0;
+        changed = true;
+      }
+    }
+    if (changed) scheduleSave();
+    return changed;
   }
 
   function markChatRead(jid) {
@@ -630,6 +701,7 @@ export function createStore({ runtimeDir = resolveRuntimeDir(), maxMessagesPerCh
     attachMedia,
     getMediaPath,
     markChatRead,
+    markChatReadByRemote,
     getChats,
     getMessage,
     getMessages,

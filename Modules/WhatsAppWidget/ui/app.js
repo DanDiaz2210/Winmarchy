@@ -106,9 +106,15 @@ export function renderMessageHtml(msg, { isGroup = false } = {}) {
     bodyHtml += `<div class="bubble-text">${escapeHtml(msg.text || `[${msg.type || 'message'}]`)}</div>`;
   }
 
+  const quoteHtml = msg.quoted
+    ? `<div class="bubble-quote">${escapeHtml(msg.quoted.text || '[Mensaje]')}</div>`
+    : '';
+
   return `<div class="msg-row ${side}" data-msg-id="${escapeHtml(msg.id)}">
     <div class="bubble">
+      <button class="btn-reply" type="button" data-reply-msg="${escapeHtml(msg.id)}" title="Responder">↩</button>
       ${senderLine}
+      ${quoteHtml}
       ${bodyHtml}
       <div class="bubble-time">${escapeHtml(formatTime(msg.timestamp))}</div>
     </div>
@@ -153,6 +159,10 @@ function initApp() {
     activeChatSub: document.getElementById('active-chat-sub'),
     messagesList: document.getElementById('messages-list'),
     dropOverlay: document.getElementById('drop-overlay'),
+    replyBar: document.getElementById('reply-bar'),
+    replySender: document.getElementById('reply-sender'),
+    replyPreview: document.getElementById('reply-preview'),
+    btnClearReply: document.getElementById('btn-clear-reply'),
     stagedBar: document.getElementById('staged-image-bar'),
     stagedPreview: document.getElementById('staged-image-preview'),
     stagedName: document.getElementById('staged-image-name'),
@@ -177,6 +187,7 @@ function initApp() {
     activeJid: null,
     messages: [],
     stagedImage: null,
+    replyingTo: null,
     lightboxFile: null,
     lightboxZoom: 1,
     sending: false
@@ -311,6 +322,8 @@ function initApp() {
 
     renderChats();
 
+    clearReply();
+
     const data = await api(`/api/chats/${encodeURIComponent(jid)}/messages`);
     uiState.messages = data.messages || [];
     renderMessages({ scrollToBottom: true });
@@ -348,6 +361,24 @@ function initApp() {
     els.composerInput.focus();
   }
 
+  function setReplyTarget(msg) {
+    if (!msg) return;
+    uiState.replyingTo = msg;
+    const sender = msg.fromMe ? 'Tú' : (msg.pushName || els.activeChatName.textContent || 'Mensaje');
+    const preview = msg.text || (msg.type === 'image' ? '[Imagen]' : msg.type === 'audio' ? '[Audio]' : `[${msg.type || 'Mensaje'}]`);
+    els.replySender.textContent = sender;
+    els.replyPreview.textContent = preview;
+    els.replyBar.classList.remove('hidden');
+    els.composerInput.focus();
+  }
+
+  function clearReply() {
+    uiState.replyingTo = null;
+    els.replySender.textContent = '';
+    els.replyPreview.textContent = '';
+    els.replyBar.classList.add('hidden');
+  }
+
   function clearStagedImage() {
     uiState.stagedImage = null;
     els.stagedPreview.removeAttribute('src');
@@ -362,6 +393,7 @@ function initApp() {
     if (!uiState.stagedImage && !text) return;
 
     uiState.sending = true;
+    const quotedId = uiState.replyingTo?.id || undefined;
     try {
       if (uiState.stagedImage) {
         const res = await api(`/api/chats/${encodeURIComponent(uiState.activeJid)}/image`, {
@@ -369,17 +401,23 @@ function initApp() {
           body: JSON.stringify({
             dataUrl: uiState.stagedImage.dataUrl,
             filename: uiState.stagedImage.filename,
-            caption: text
+            caption: text,
+            ...(quotedId ? { quotedId } : {})
           })
         });
         clearStagedImage();
+        clearReply();
         els.composerInput.value = '';
         if (res.message) appendOrReplaceMessage(res.message);
       } else {
         const res = await api(`/api/chats/${encodeURIComponent(uiState.activeJid)}/messages`, {
           method: 'POST',
-          body: JSON.stringify({ text })
+          body: JSON.stringify({
+            text,
+            ...(quotedId ? { quotedId } : {})
+          })
         });
+        clearReply();
         els.composerInput.value = '';
         if (res.message) appendOrReplaceMessage(res.message);
       }
@@ -440,6 +478,14 @@ function initApp() {
   });
 
   els.messagesList.addEventListener('click', async (e) => {
+    const replyBtn = e.target.closest('button[data-reply-msg]');
+    if (replyBtn) {
+      const msgId = replyBtn.dataset.replyMsg;
+      const target = uiState.messages.find((m) => m.id === msgId);
+      if (target) setReplyTarget(target);
+      return;
+    }
+
     const dlBtn = e.target.closest('button[data-download-msg]');
     if (dlBtn && uiState.activeJid) {
       const msgId = dlBtn.dataset.downloadMsg;
@@ -486,6 +532,7 @@ function initApp() {
     if (file) void stageImageFile(file);
   });
   els.btnClearStaged.addEventListener('click', clearStagedImage);
+  els.btnClearReply.addEventListener('click', clearReply);
 
   // Ctrl+V paste anywhere when a chat is open
   document.addEventListener('paste', (e) => {
@@ -562,6 +609,8 @@ function initApp() {
     if (e.key === 'Escape') {
       if (!els.lightbox.classList.contains('hidden')) {
         closeLightbox();
+      } else if (uiState.replyingTo) {
+        clearReply();
       } else if (uiState.stagedImage) {
         clearStagedImage();
       } else {

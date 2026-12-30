@@ -69,11 +69,25 @@
 
             <!-- Footer -->
             <Border BorderBrush="{DynamicResource ThemeSurfaceHover}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,6,0,0">
-                <TextBlock x:Name="FullDateFooter"
-                           HorizontalAlignment="Center"
-                           FontFamily="{StaticResource OmarchyFont}"
-                           FontSize="11"
-                           Foreground="{DynamicResource ThemeMuted}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="FullDateFooter"
+                               Grid.Column="0"
+                               VerticalAlignment="Center"
+                               FontFamily="{StaticResource OmarchyFont}"
+                               FontSize="11"
+                               Foreground="{DynamicResource ThemeMuted}" />
+                    <Button x:Name="ClockFormatButton"
+                            Grid.Column="1"
+                            Style="{StaticResource BarItemButton}"
+                            Padding="6,2"
+                            FontSize="10"
+                            ToolTip="Cambiar formato de hora (12h / 24h)"
+                            Click="ClockFormatButton_Click" />
+                </Grid>
             </Border>
         </StackPanel>
     </Border>

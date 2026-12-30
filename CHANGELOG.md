@@ -4,6 +4,20 @@ Todos los cambios relevantes de **Winmarchy** se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.9] - 2026-12-30
+
+### Añadido
+- **Responder mensajes citando en WhatsApp (`Modules/WhatsAppWidget`)**: botón `↩` al pasar el cursor sobre cada burbuja, barra de vista previa encima del compositor (`Esc` o `✕` para cancelar) y soporte de `quotedId` / `contextInfo` en el daemon (`daemon/store.js`, `daemon/index.js`, `daemon/http.js`).
+- **Calendario con fines de semana y festivos de Colombia (`Views/CalendarPopup.xaml.cs`)**: sábados en azul, domingos en amarillo y festivos colombianos en rojo con tooltip descriptivo (fijos, Ley Emiliani, Pascua y **Virgen de Chiquinquirá** el 9 de julio trasladado al lunes siguiente según Ley 2578 de 2026).
+- **Reloj configurable en formato 12h / 24h (`Models/BarConfig.cs`, `Views/CalendarPopup.xaml`, `Views/MainWindow.xaml.cs`)**: botón `24h` / `12h` directo en el pie del calendario y opción en el menú contextual de la barra.
+
+### Corregido
+- **Sincronización de mensajes leídos en WhatsApp (`Modules/WhatsAppWidget/daemon`)**: escucha `messages.update` (`status >= 4`) y `message-receipt.update` (`read-self`), propaga `unreadCount` entre JIDs vinculados (`lidMap`) y limpia no leídos al responder desde otro dispositivo (`fromMe: true`).
+- **Auto-cierre de WhatsApp en arranque en frío (`Services/WhatsAppService.cs`)**: ampliado el tiempo de espera inicial de `OnFocusWatchTick` de 3s a 12s para no perder la detección de clics externos cuando WebView2 tarda en aparecer.
+- **Visibilidad de la barra en capturas de pantalla (`Views/MainWindow.xaml.cs`)**: `OnFullscreenChanged` omite ocultar la barra cuando la ventana en primer plano pertenece a herramientas de captura (`Lightshot`, `ShareX`, `Greenshot`, `Flameshot`, `ScreenClippingHost`, `SnippingTool`).
+- **Apps en segundo plano / bandeja del sistema (`Services/BackgroundAppsService.cs`)**: consulta `HKCU\Control Panel\NotifyIconSettings` además de `KnownTrayApps` para listar todas las apps activas en la bandeja (como GlobalProtect, Lightshot, Windhawk, WhatsApp Widget, SAP Logon, etc.).
+- **Reproductor de música SMTC (`Services/MusicService.cs`)**: ya incluido en `187361e`, seguimiento multi-sesión para cambiar correctamente de audios de WhatsApp a YouTube Music.
+
 ## [1.3.8] - 2026-12-24
 
 ### Corregido

@@ -676,6 +676,29 @@ namespace Winmarchy.Views
             }
         }
 
+        private static readonly HashSet<string> ScreenshotProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Lightshot", "ShareX", "Greenshot", "Flameshot", "ScreenClippingHost", "SnippingTool"
+        };
+
+        private static bool IsScreenshotProcess(IntPtr hwnd)
+        {
+            try
+            {
+                uint pid;
+                NativeMethods.GetWindowThreadProcessId(hwnd, out pid);
+                if (pid == 0) return false;
+                using (var proc = System.Diagnostics.Process.GetProcessById((int)pid))
+                {
+                    return ScreenshotProcesses.Contains(proc.ProcessName);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private void OnFullscreenChanged(bool isFullscreen)
         {
             Dispatcher.BeginInvoke(new Action(() =>
@@ -693,6 +716,10 @@ namespace Winmarchy.Views
                             var b = _screen.Bounds;
                             bool coversMonitor = rect.left <= b.Left + 2 && rect.top <= b.Top + 2 &&
                                                  rect.right >= b.Right - 2 && rect.bottom >= b.Bottom - 2;
+                            if (coversMonitor && IsScreenshotProcess(fg))
+                            {
+                                coversMonitor = false;
+                            }
                             _appBar.SetFullscreenHidden(coversMonitor);
                             return;
                         }
@@ -762,8 +789,13 @@ namespace Winmarchy.Views
             string monthName = now.ToString("MMM", SpanishCulture).TrimEnd('.');
             if (monthName.Length > 0) monthName = char.ToUpper(monthName[0]) + monthName.Substring(1);
 
-            string timeFmt = _app.Config.ShowClockSeconds ? "HH:mm:ss" : "HH:mm";
-            string formatted = string.Format("{0} {1} {2} {3}  {4}", dayName, now.Day, monthName, now.Year, now.ToString(timeFmt));
+            string timeFmt = _app.Config.Use24HourClock
+                ? (_app.Config.ShowClockSeconds ? "HH:mm:ss" : "HH:mm")
+                : (_app.Config.ShowClockSeconds ? "hh:mm:ss tt" : "hh:mm tt");
+            string timeText = _app.Config.Use24HourClock
+                ? now.ToString(timeFmt)
+                : now.ToString(timeFmt, CultureInfo.InvariantCulture);
+            string formatted = string.Format("{0} {1} {2} {3}  {4}", dayName, now.Day, monthName, now.Year, timeText);
             if (ClockText.Text != formatted)
             {
                 ClockText.Text = formatted;
@@ -1446,7 +1478,7 @@ namespace Winmarchy.Views
             e.Handled = true;
             TogglePopup(ClockButton, () =>
             {
-                var p = new CalendarPopup();
+                var p = new CalendarPopup(UpdateClock);
                 _calendarPopup = p;
                 p.Closed += (s, args) => { if (_calendarPopup == p) _calendarPopup = null; };
                 return p;
@@ -1668,6 +1700,12 @@ namespace Winmarchy.Views
             widgetsMenu.Items.Add(CreateToggleItem("Mostrar segundos en reloj", _app.Config.ShowClockSeconds, v =>
             {
                 _app.Config.ShowClockSeconds = v;
+                _app.Config.Save();
+                UpdateClock();
+            }));
+            widgetsMenu.Items.Add(CreateToggleItem("Reloj formato 24 horas", _app.Config.Use24HourClock, v =>
+            {
+                _app.Config.Use24HourClock = v;
                 _app.Config.Save();
                 UpdateClock();
             }));

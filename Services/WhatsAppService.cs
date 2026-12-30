@@ -493,7 +493,7 @@ namespace Winmarchy.Services
                 IntPtr widgetHwnd = FindVisibleWidgetWindow();
                 if (widgetHwnd == IntPtr.Zero)
                 {
-                    if ((DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 3000)
+                    if ((DateTime.UtcNow - _watchStartedUtc).TotalMilliseconds > 12000)
                     {
                         StopFocusWatch();
                     }
